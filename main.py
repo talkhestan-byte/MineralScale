@@ -528,9 +528,13 @@ class MineralScaleWindow(QMainWindow):
 
     def refresh_master_views(self):
         """به‌روزرسانی نمای اطلاعات پایه پس از همگام‌سازی پس‌زمینه."""
+        current_price = self.unit_price.value()
         self.load_combos()
+        self.unit_price.setValue(current_price)
         for kind in ("customers", "drivers", "vehicles", "products"):
             self.refresh_master_table(kind)
+        if self.tabs.currentWidget() == self.reports_tab:
+            self.refresh_reports()
 
     def load_combos(self):
         datasets = [
