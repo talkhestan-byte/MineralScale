@@ -7,6 +7,7 @@ import sys
 import threading
 import requests
 import json
+import re
 from datetime import datetime
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal
@@ -69,6 +70,59 @@ class ScaleWorker(QThread):
         self.wait(1500)
 
 
+class PlateInput(QWidget):
+    """Four-part Iranian vehicle plate editor: 18 | 34 | پ | 543."""
+    def __init__(self, value="", parent=None):
+        super().__init__(parent)
+        self.setLayoutDirection(Qt.LeftToRight)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(5)
+        self.left = QLineEdit()
+        self.left.setMaxLength(2)
+        self.left.setPlaceholderText("18")
+        self.middle = QLineEdit()
+        self.middle.setMaxLength(2)
+        self.middle.setPlaceholderText("34")
+        self.letter = QLineEdit()
+        self.letter.setMaxLength(1)
+        self.letter.setPlaceholderText("پ")
+        self.right = QLineEdit()
+        self.right.setMaxLength(3)
+        self.right.setPlaceholderText("543")
+        for field, width in ((self.left, 48), (self.middle, 48), (self.letter, 42), (self.right, 58)):
+            field.setAlignment(Qt.AlignCenter)
+            field.setMaximumWidth(width)
+            layout.addWidget(field)
+        self.setValue(value)
+
+    def setValue(self, value):
+        raw = str(value or "").strip()
+        match = re.match(r"^\s*(\d{2})\s*(\d{2})\s*([^\d\s])\s*(\d{3})\s*$", raw)
+        if match:
+            parts = match.groups()
+        else:
+            digits = re.findall(r"\d+", raw)
+            letters = re.findall(r"[^\d\s]+", raw)
+            parts = (digits[0] if len(digits) > 0 else "",
+                     digits[1] if len(digits) > 1 else "",
+                     letters[0] if letters else "",
+                     digits[2] if len(digits) > 2 else "")
+        for field, part in zip((self.left, self.middle, self.letter, self.right), parts):
+            field.setText(part)
+
+    def text(self):
+        parts = [self.left.text().strip(), self.middle.text().strip(),
+                 self.letter.text().strip(), self.right.text().strip()]
+        if not all(parts):
+            return ""
+        if not (parts[0].isdigit() and len(parts[0]) == 2 and
+                parts[1].isdigit() and len(parts[1]) == 2 and
+                len(parts[2]) == 1 and parts[3].isdigit() and len(parts[3]) == 3):
+            return ""
+        return "{} {}{}{}".format(parts[0], parts[1], parts[2], parts[3])
+
+
 class MineralScaleWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -120,6 +174,20 @@ class MineralScaleWindow(QMainWindow):
         self.master_refresh_timer = QTimer(self)
         self.master_refresh_timer.timeout.connect(self.refresh_master_views)
         self.master_refresh_timer.start(15000)
+
+    def ensure_default_products(self):
+        defaults = [
+            "شن کوهی بادامی", "شن کوهی نخودی", "عدسی", "ماسه 05",
+            "ماسه 06", "ماسه 08", "سنگ لاشه", "سنگ کلوخه (سایز قلوه سنگ)",
+            "بیس", "ساب بیس", "بیس باطله", "ماسه معادل شسته شده"
+        ]
+        existing = {str(item.get("name", "")).strip() for item in list_products()}
+        for name in defaults:
+            if name not in existing:
+                try:
+                    add_product(name, default_price=0)
+                except Exception:
+                    pass
 
     def build_invoice_tab(self):
         root = QVBoxLayout(self.invoice_tab)
@@ -407,44 +475,13 @@ class MineralScaleWindow(QMainWindow):
         self.scale_worker.start()
 
     def set_live_weight(self, weight):
-        self.current_weight = weight
+        self.current_weight = int(weight)
         self.weight_display.setText("{:,} kg".format(weight))
-
-    def capture_first(self):
-        if self.current_weight <= 0:
-            QMessageBox.warning(self, "وزن نامعتبر", "وزن معتبر از باسکول دریافت نشده است.")
-            return
-        self.first_weight = self.current_weight
-        self.first_time = datetime.now().isoformat(timespec="seconds")
-        self.first_label.setText("{:,} kg".format(self.first_weight))
-        self.update_totals()
-
-    def capture_manual_tare(self):
-        tare = int(self.manual_tare.value())
-        if tare <= 0:
-            QMessageBox.warning(self, "وزن خالی", "وزن خالی را به‌صورت دستی وارد کنید.")
-            return
-        if self.first_weight is None:
-            QMessageBox.warning(self, "وزن ناخالص", "ابتدا وزن ناخالص را از باسکول دریافت و ثبت کنید.")
-            return
-        if tare >= self.first_weight:
-            QMessageBox.warning(self, "وزن نامعتبر", "وزن خالی باید کمتر از وزن ناخالص باشد.")
-            return
-        self.second_weight = None
-        self.second_time = datetime.now().isoformat(timespec="seconds")
-        self.second_label.setText("{:,} kg (دستی)".format(tare))
-        self.update_totals()
-
-    def capture_second(self):
-        if self.first_weight is None:
-            QMessageBox.warning(self, "ترتیب توزین", "ابتدا وزن اول را ثبت کنید.")
-            return
-        if self.current_weight <= 0:
-            QMessageBox.warning(self, "وزن نامعتبر", "وزن معتبر از باسکول دریافت نشده است.")
-            return
-        self.second_weight = self.current_weight
-        self.second_time = datetime.now().isoformat(timespec="seconds")
-        self.second_label.setText("{:,} kg".format(self.second_weight))
+        # اولین عدد دریافتی در شروع توزین به‌صورت خودکار وزن خالی می‌شود.
+        if self.manual_tare.value() <= 0 and self.manual_initial_weight.value() <= 0:
+            self.manual_tare.setValue(int(weight))
+            self.second_label.setText("وزن خالی از باسکول ثبت شد")
+        self.first_label.setText("{:,} kg".format(weight))
         self.update_totals()
 
     def reset_weighing(self):
@@ -452,30 +489,24 @@ class MineralScaleWindow(QMainWindow):
         self.second_weight = None
         self.first_time = None
         self.second_time = None
-        vehicle = self.selected_record(self.vehicle_combo)
-        default_tare = int(float((vehicle or {}).get("current_tare_weight") or 0))
+        self.current_weight = 0
         self.manual_tare.blockSignals(True)
-        self.manual_tare.setValue(default_tare)
+        self.manual_tare.setValue(0)
         self.manual_tare.blockSignals(False)
-        self.first_label.setText("ثبت نشده")
-        self.second_label.setText("ثبت نشده")
+        self.manual_initial_weight.blockSignals(True)
+        self.manual_initial_weight.setValue(0)
+        self.manual_initial_weight.blockSignals(False)
+        self.first_label.setText("در انتظار وزن پر")
+        self.second_label.setText("وزن خالی هنوز ثبت نشده")
         self.gross_value.setText("—")
         self.tare_value.setText("—")
         self.net_value.setText("—")
         self.update_totals()
 
     def weighing_values(self):
-        if self.first_weight is None:
-            return None
-        if self.second_weight is None and self.manual_tare.value() > 0:
-            gross = int(self.first_weight)
-            tare = int(self.manual_tare.value())
-        elif self.second_weight is not None:
-            gross = max(self.first_weight, self.second_weight)
-            tare = min(self.first_weight, self.second_weight)
-        else:
-            return None
-        if tare >= gross:
+        tare = int(self.manual_tare.value() or self.manual_initial_weight.value())
+        gross = int(self.current_weight or 0)
+        if tare <= 0 or gross <= tare:
             return None
         return gross, tare, gross - tare
 
@@ -559,6 +590,9 @@ class MineralScaleWindow(QMainWindow):
         vehicle = self.selected_record(self.vehicle_combo)
         if vehicle:
             self.tare_value.setText("وزن خالی از باسکول یا ورودی دستی")
+            self.manual_tare.setValue(0)
+            self.manual_initial_weight.setValue(0)
+            self.second_label.setText("آماده دریافت وزن خالی")
 
     def save_invoice(self):
         customer = self.selected_record(self.customer_combo)
@@ -1004,20 +1038,31 @@ class MineralScaleWindow(QMainWindow):
         dialog = QDialog(self)
         dialog.setWindowTitle("ویرایش خودرو" if vehicle else "ثبت خودروی جدید")
         dialog.setModal(True)
-        dialog.resize(390, 230)
+        dialog.resize(470, 260)
         form = QFormLayout(dialog)
 
-        plate_input = QLineEdit(str((vehicle or {}).get("plate", "")))
+        plate_input = PlateInput((vehicle or {}).get("plate", ""))
         tare_input = QSpinBox()
         tare_input.setRange(1, 100000)
         tare_input.setSingleStep(100)
         tare_input.setSuffix(" کیلوگرم")
         tare_input.setValue(int(float((vehicle or {}).get("current_tare_weight") or 5000)))
-        description_input = QLineEdit(str((vehicle or {}).get("description", "")))
+        type_input = QComboBox()
+        type_input.addItems([
+            "تریلی", "کامیون تک محور", "کامیون جفت محور",
+            "خاور", "نیسان", "تراکتور با کشنده", "تراکتور"
+        ])
+        old_type = str((vehicle or {}).get("description", ""))
+        if old_type:
+            index = type_input.findText(old_type)
+            if index < 0:
+                type_input.addItem(old_type)
+                index = type_input.count() - 1
+            type_input.setCurrentIndex(index)
 
         form.addRow("شماره پلاک:", plate_input)
-        form.addRow("وزن خالی:", tare_input)
-        form.addRow("نوع / توضیحات خودرو:", description_input)
+        form.addRow("وزن خالی پیش‌فرض:", tare_input)
+        form.addRow("نوع خودرو:", type_input)
 
         buttons = QHBoxLayout()
         save_btn = QPushButton("ذخیره")
@@ -1030,13 +1075,15 @@ class MineralScaleWindow(QMainWindow):
 
         if dialog.exec_() != QDialog.Accepted:
             return
+        plate = plate_input.text()
+        if not plate:
+            QMessageBox.warning(self, "پلاک نامعتبر", "هر چهار قسمت پلاک را کامل کنید؛ نمونه: 18 34پ543")
+            return
         try:
             if vehicle:
-                update_vehicle(int(vehicle["id"]), plate_input.text(),
-                               tare_input.value(), description_input.text())
+                update_vehicle(int(vehicle["id"]), plate, tare_input.value(), type_input.currentText())
             else:
-                add_vehicle(plate_input.text(), tare_input.value(),
-                            description_input.text())
+                add_vehicle(plate, tare_input.value(), type_input.currentText())
             self.refresh_all()
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ذخیره خودرو", str(exc))
@@ -1425,8 +1472,8 @@ class MineralScaleWindow(QMainWindow):
         self.print_button.setEnabled(bool(self.last_case_data))
         self.master_selection_label.setText("بارنامه انتخاب‌شده: {}".format(row.get("case_number", "")))
         weighing = payload.get("weighing") or {}
-        self.first_label.setText("{:,} kg".format(int(float(weighing.get("first_weight_kg", 0)))))
-        self.second_label.setText("{:,} kg".format(int(float(weighing.get("second_weight_kg", 0)))))
+        self.first_label.setText("وزن پر: {:,} kg".format(int(float(weighing.get("gross_weight_kg", 0)))))
+        self.second_label.setText("وزن خالی: {:,} kg".format(int(float(weighing.get("tare_weight_kg", 0)))))
         self.gross_value.setText("{:,} kg".format(int(float(weighing.get("gross_weight_kg", 0)))))
         self.tare_value.setText("{:,} kg".format(int(float(weighing.get("tare_weight_kg", 0)))))
         self.net_value.setText("{:,} kg".format(int(float(weighing.get("net_weight_kg", 0)))))
