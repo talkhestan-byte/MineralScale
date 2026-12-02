@@ -27,7 +27,7 @@ from modules.master_data import (
     add_driver, list_drivers, add_vehicle, list_vehicles,
     update_vehicle, deactivate_vehicle,
     add_product, list_products,
-    set_customer_price, get_customer_price
+    set_customer_price, get_customer_price, update_customer
 )
 from modules.settings import init_settings, get_setting, set_setting
 from modules.sales import build_sale_case, save_sale_case
@@ -309,8 +309,17 @@ class MineralScaleWindow(QMainWindow):
         title.setObjectName("pageTitle")
         layout.addWidget(title)
         table = QTableWidget()
-        table.setColumnCount(4)
-        table.setHorizontalHeaderLabels(["شناسه", "عنوان / نام", "مشخصه", "اطلاعات تکمیلی"])
+        if kind == "customers":
+            table.setColumnCount(6)
+            table.setHorizontalHeaderLabels([
+                "شناسه", "نام مشتری", "تلفن", "کد مشتری",
+                "سقف اعتبار (تومان)", "مصرف اعتبار (تومان)"
+            ])
+            table.setSelectionBehavior(QAbstractItemView.SelectRows)
+            table.setSelectionMode(QAbstractItemView.SingleSelection)
+        else:
+            table.setColumnCount(4)
+            table.setHorizontalHeaderLabels(["شناسه", "عنوان / نام", "مشخصه", "اطلاعات تکمیلی"])
         table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         table.setEditTriggers(QTableWidget.NoEditTriggers)
         layout.addWidget(table)
@@ -319,6 +328,12 @@ class MineralScaleWindow(QMainWindow):
         add_btn = QPushButton("افزودن مورد جدید")
         add_btn.clicked.connect(lambda checked=False, k=kind: self.add_master_item(k))
         buttons.addWidget(add_btn)
+
+        if kind == "customers":
+            credit_btn = QPushButton("تعریف / تغییر اعتبار مشتری")
+            credit_btn.clicked.connect(self.open_customer_credit_editor)
+            table.cellDoubleClicked.connect(lambda row, col: self.open_customer_credit_editor())
+            buttons.addWidget(credit_btn)
 
         if kind == "vehicles":
             edit_btn = QPushButton("ویرایش خودروی انتخاب‌شده")
@@ -613,6 +628,48 @@ class MineralScaleWindow(QMainWindow):
                 0,
                 case_data["sale"]["total_amount"] + self.freight.value() - self.discount.value()
             )
+
+            # کنترل سقف اعتبار فقط برای فروش اعتباری؛ تمام بارنامه‌های همین رایانه محاسبه می‌شوند.
+            if case_data["sale"].get("sale_type") == "credit":
+                credit_status = self.customer_credit_status(customer)
+                limit_amount = float(credit_status["limit"])
+                used_amount = float(credit_status["used"])
+                invoice_amount = float(case_data["sale"].get("total_amount") or 0)
+                projected_amount = used_amount + invoice_amount
+                if projected_amount >= limit_amount:
+                    remaining = max(0, limit_amount - used_amount)
+                    message = (
+                        "سقف اعتبار مشتری تکمیل می‌شود یا از آن عبور می‌کند.\n\n"
+                        "مشتری: {name}\n"
+                        "مصالح: {product}\n"
+                        "مبلغ این بارنامه: {invoice:,.0f} تومان\n"
+                        "اعتبار تعیین‌شده: {limit:,.0f} تومان\n"
+                        "مصرف قبلی اعتبار: {used:,.0f} تومان\n"
+                        "مانده قبل از این بارنامه: {remaining:,.0f} تومان\n"
+                        "مصرف اعتبار پس از این بارنامه: {projected:,.0f} تومان\n\n"
+                        "بارنامه صادر شود؟"
+                    ).format(
+                        name=customer.get("name", ""),
+                        product=product_for_sale.get("name", ""),
+                        invoice=invoice_amount, limit=limit_amount,
+                        used=used_amount, remaining=remaining,
+                        projected=projected_amount
+                    )
+                    answer = QMessageBox.warning(
+                        self, "هشدار سقف اعتبار مشتری", message,
+                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+                    )
+                    if answer != QMessageBox.Yes:
+                        return
+                    case_data["credit_override"] = {
+                        "approved": True,
+                        "approved_at": datetime.now().isoformat(timespec="seconds"),
+                        "limit_amount": limit_amount,
+                        "used_before": used_amount,
+                        "projected_used": projected_amount,
+                        "approved_by": "اپراتور باسکول"
+                    }
+
             result = save_sale_case(case_data)
             self.last_case_data = case_data
             self.print_button.setEnabled(True)
@@ -789,6 +846,97 @@ class MineralScaleWindow(QMainWindow):
         self.vehicle_changed()
         self.update_master_selection_label()
 
+    def customer_credit_status(self, customer):
+        """محاسبه اعتبار مصرف‌شده از بارنامه‌های اعتباری ذخیره‌شده روی همین رایانه."""
+        customer_id = str((customer or {}).get("id") or "")
+        limit_amount = float((customer or {}).get("credit_limit") or 0)
+        used_amount = 0.0
+        connection = get_connection()
+        try:
+            rows = connection.execute(
+                "SELECT payload_json FROM local_cases"
+            ).fetchall()
+        finally:
+            connection.close()
+        for row in rows:
+            try:
+                payload = json.loads(row["payload_json"] or "{}")
+                sale = payload.get("sale") or {}
+                case_customer = payload.get("customer") or {}
+                if (str(case_customer.get("id") or "") == customer_id
+                        and sale.get("sale_type") == "credit"):
+                    used_amount += float(sale.get("total_amount") or 0)
+            except (TypeError, ValueError, json.JSONDecodeError):
+                continue
+        return {
+            "limit": limit_amount,
+            "used": used_amount,
+            "remaining": max(0.0, limit_amount - used_amount)
+        }
+
+    def open_customer_credit_editor(self):
+        table = self.customers_table
+        row = table.currentRow()
+        if row < 0 or not table.item(row, 0):
+            QMessageBox.information(
+                self, "اعتبار مشتری",
+                "ابتدا مشتری موردنظر را از فهرست انتخاب کنید."
+            )
+            return
+        customer_id = int(table.item(row, 0).text())
+        customer = next(
+            (item for item in list_customers() if int(item.get("id", 0)) == customer_id),
+            None
+        )
+        if not customer:
+            QMessageBox.warning(self, "اعتبار مشتری", "اطلاعات مشتری پیدا نشد.")
+            return
+
+        status = self.customer_credit_status(customer)
+        dialog = QDialog(self)
+        dialog.setWindowTitle("تعریف اعتبار مشتری")
+        dialog.setModal(True)
+        dialog.resize(430, 250)
+        form = QFormLayout(dialog)
+        form.addRow(QLabel("مشتری: {}".format(customer.get("name", ""))))
+        limit_input = QDoubleSpinBox()
+        limit_input.setRange(0, 999999999999999)
+        limit_input.setDecimals(0)
+        limit_input.setSingleStep(1000000)
+        limit_input.setSuffix(" تومان")
+        limit_input.setValue(status["limit"])
+        form.addRow("سقف اعتبار:", limit_input)
+        form.addRow("مصرف‌شده از بارنامه‌های اعتباری:",
+                    QLabel("{:,.0f} تومان".format(status["used"])))
+        form.addRow("مانده اعتبار فعلی:",
+                    QLabel("{:,.0f} تومان".format(status["remaining"])))
+        note = QLabel(
+            "مصرف اعتبار از مجموع بارنامه‌های اعتباری ثبت‌شده محاسبه می‌شود. "
+            "تغییر سقف، سوابق قبلی را حذف نمی‌کند."
+        )
+        note.setWordWrap(True)
+        form.addRow(note)
+        buttons = QHBoxLayout()
+        save_btn = QPushButton("ذخیره اعتبار")
+        cancel_btn = QPushButton("انصراف")
+        save_btn.clicked.connect(dialog.accept)
+        cancel_btn.clicked.connect(dialog.reject)
+        buttons.addWidget(save_btn)
+        buttons.addWidget(cancel_btn)
+        form.addRow(buttons)
+
+        if dialog.exec_() != QDialog.Accepted:
+            return
+        try:
+            update_customer(customer_id, credit_limit=str(int(limit_input.value())))
+            self.refresh_master_table("customers")
+            QMessageBox.information(
+                self, "اعتبار مشتری",
+                "سقف اعتبار مشتری ذخیره شد."
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در ثبت اعتبار", str(exc))
+
     def refresh_master_table(self, kind):
         loaders = {
             "customers": list_customers,
@@ -801,7 +949,12 @@ class MineralScaleWindow(QMainWindow):
         table.setRowCount(len(rows))
         for r, item in enumerate(rows):
             if kind == "customers":
-                values = [item.get("id"), item.get("name"), item.get("phone"), item.get("code")]
+                status = self.customer_credit_status(item)
+                values = [
+                    item.get("id"), item.get("name"), item.get("phone"), item.get("code"),
+                    int(float(item.get("credit_limit") or 0)),
+                    int(status["used"])
+                ]
             elif kind == "drivers":
                 values = [item.get("id"), item.get("name"), item.get("phone"), item.get("national_id")]
             elif kind == "vehicles":
