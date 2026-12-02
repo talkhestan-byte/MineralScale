@@ -27,6 +27,16 @@ def init_db():
 
     try:
         connection.executescript("""
+
+        CREATE TABLE IF NOT EXISTS master_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            record_type TEXT NOT NULL,
+            natural_key TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE(record_type, natural_key)
+        );
+
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT NOT NULL UNIQUE,
