@@ -385,7 +385,7 @@ class MineralScaleWindow(QMainWindow):
         if tare >= self.first_weight:
             QMessageBox.warning(self, "وزن نامعتبر", "وزن خالی باید کمتر از وزن ناخالص باشد.")
             return
-        self.second_weight = tare
+        self.second_weight = None
         self.second_time = datetime.now().isoformat(timespec="seconds")
         self.second_label.setText("{:,} kg (دستی)".format(tare))
         self.update_totals()
