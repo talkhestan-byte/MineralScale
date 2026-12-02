@@ -63,7 +63,7 @@ def get_effective_price(product, customer_price=None):
         and int(customer_price.get("is_active", 0)) == 1
     ):
         price = to_decimal(
-            customer_price.get("price"),
+            customer_price.get("price", customer_price.get("unit_price")),
             "قیمت اختصاصی"
         )
 
