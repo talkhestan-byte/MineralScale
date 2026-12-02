@@ -32,7 +32,8 @@ jobs:
           Copy-Item run_central_server.bat package/
           Copy-Item run_mineralscale.bat package/
           Copy-Item requirements.txt package/
-          Copy-Item client/configure_server.py package/
+          New-Item -ItemType Directory -Force -Path package/client | Out-Null
+          Copy-Item client/configure_server.py package/client/
           Copy-Item dist/MineralScale.exe package/
           Compress-Archive -Path package/* -DestinationPath MineralScale-Windows.zip -Force
       - uses: actions/upload-artifact@v4
