@@ -8,7 +8,8 @@ import threading
 from datetime import datetime
 
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
-from PyQt5.QtGui import QFont
+from PyQt5.QtGui import QFont, QTextDocument
+from PyQt5.QtPrintSupport import QPrinter, QPrintDialog
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
@@ -243,11 +244,15 @@ class MineralScaleWindow(QMainWindow):
 
         actions = QHBoxLayout()
         self.save_button = QPushButton("ثبت و ذخیره فاکتور")
+        self.print_button = QPushButton("چاپ آخرین فاکتور")
+        self.print_button.setEnabled(False)
+        self.print_button.clicked.connect(self.print_last_invoice)
         self.save_button.setObjectName("primaryButton")
         self.save_button.clicked.connect(self.save_invoice)
         self.refresh_button = QPushButton("به‌روزرسانی اطلاعات")
         self.refresh_button.clicked.connect(self.refresh_all)
         actions.addWidget(self.save_button)
+        actions.addWidget(self.print_button)
         actions.addWidget(self.refresh_button)
         actions.addStretch(1)
         root.addLayout(actions)
@@ -418,6 +423,8 @@ class MineralScaleWindow(QMainWindow):
 
         gross, tare, net = values
         weighing = {
+            "first_weight_kg": self.first_weight,
+            "second_weight_kg": self.second_weight,
             "gross_weight_kg": gross,
             "tare_weight_kg": tare,
             "net_weight_kg": net,
@@ -451,6 +458,8 @@ class MineralScaleWindow(QMainWindow):
                 case_data["sale"]["total_amount"] + self.freight.value() - self.discount.value()
             )
             result = save_sale_case(case_data)
+            self.last_case_data = case_data
+            self.print_button.setEnabled(True)
             QMessageBox.information(
                 self, "ثبت فاکتور",
                 "فاکتور با موفقیت در این رایانه ذخیره شد.\nشماره حواله: {}".format(result["case_number"])
@@ -460,6 +469,52 @@ class MineralScaleWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ثبت فاکتور", str(exc))
 
+    def print_last_invoice(self):
+        case_data = getattr(self, "last_case_data", None)
+        if not case_data:
+            QMessageBox.information(self, "چاپ فاکتور", "ابتدا یک فاکتور ثبت کنید.")
+            return
+        customer = case_data.get("customer", {})
+        driver = case_data.get("driver", {})
+        vehicle = case_data.get("vehicle", {})
+        product = case_data.get("product", {})
+        weighing = case_data.get("weighing", {})
+        sale = case_data.get("sale", {})
+        currency = sale.get("currency", "تومان")
+        html = """<html><head><meta charset='utf-8'><style>
+        body { direction:rtl; font-family:Tahoma; font-size:10pt; }
+        h2 { text-align:center; color:#173b60; }
+        table { width:100%; border-collapse:collapse; margin-top:12px; }
+        td, th { border:1px solid #555; padding:7px; text-align:right; }
+        </style></head><body>
+        <h2>فاکتور فروش مصالح</h2>
+        <p>شماره حواله: {}</p>
+        <table>
+        <tr><th>مشتری</th><td>{}</td><th>خودرو</th><td>{}</td></tr>
+        <tr><th>راننده</th><td>{}</td><th>کالا</th><td>{}</td></tr>
+        <tr><th>وزن ناخالص</th><td>{:,} kg</td><th>وزن خالی</th><td>{:,} kg</td></tr>
+        <tr><th>وزن خالص</th><td>{:,} kg</td><th>مقدار</th><td>{:.3f} تن</td></tr>
+        <tr><th>قیمت هر تن</th><td>{:,.0f}</td><th>مبلغ کالا</th><td>{:,.0f}</td></tr>
+        <tr><th>مالیات</th><td>{:,.0f}</td><th>کرایه حمل</th><td>{:,.0f}</td></tr>
+        <tr><th>تخفیف</th><td>{:,.0f}</td><th>مبلغ نهایی</th><td><b>{:,.0f} {}</b></td></tr>
+        </table><p>توضیحات: {}</p>
+        <br><br><table><tr><td>امضای راننده</td><td>مهر و امضای فروشنده</td></tr></table>
+        </body></html>""".format(
+            case_data.get("case_number", ""), customer.get("name", ""),
+            vehicle.get("plate", ""), driver.get("name", ""), product.get("name", ""),
+            int(weighing.get("gross_weight_kg", 0)), int(weighing.get("tare_weight_kg", 0)),
+            int(weighing.get("net_weight_kg", 0)), float(sale.get("quantity_ton", 0)),
+            float(sale.get("unit_price", 0)), float(sale.get("amount_without_vat", 0)),
+            float(sale.get("vat_amount", 0)), float(sale.get("freight_amount", 0)),
+            float(sale.get("discount_amount", 0)), float(sale.get("total_amount", 0)),
+            currency, sale.get("description", "")
+        )
+        printer = QPrinter(QPrinter.HighResolution)
+        dialog = QPrintDialog(printer, self)
+        if dialog.exec_() == QPrintDialog.Accepted:
+            document = QTextDocument()
+            document.setHtml(html)
+            document.print_(printer)
     def refresh_all(self):
         self.load_combos()
         for kind in ("customers", "drivers", "vehicles", "products"):
