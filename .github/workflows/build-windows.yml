@@ -1,0 +1,41 @@
+name: Build Windows application
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "main.py"
+      - "client/**"
+      - "modules/**"
+      - "requirements.txt"
+      - ".github/workflows/build-windows.yml"
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+      - name: Build desktop executable
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name MineralScale --collect-all PyQt5 main.py
+      - name: Package server files and launcher
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package/server | Out-Null
+          Copy-Item server/*.py package/server/
+          Copy-Item run_central_server.bat package/
+          Copy-Item run_mineralscale.bat package/
+          Copy-Item client/configure_server.py package/
+          Copy-Item dist/MineralScale.exe package/
+          Compress-Archive -Path package/* -DestinationPath MineralScale-Windows.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MineralScale-Windows
+          path: MineralScale-Windows.zip
+          retention-days: 14
