@@ -492,14 +492,27 @@ class MineralScaleWindow(QMainWindow):
             "second_weight_time": self.second_time
         }
         product_for_sale = dict(product)
-        product_for_sale["default_price"] = str(self.unit_price.value())
+        selected_unit_price = float(self.unit_price.value())
+        product_for_sale["default_price"] = str(selected_unit_price)
+
         customer_price_record = get_customer_price(customer["id"], product["id"])
         customer_price_for_sale = None
+
         if customer_price_record and int(customer_price_record.get("is_active", 0)) == 1:
-            customer_price_for_sale = {
-                "price": customer_price_record.get("unit_price"),
-                "is_active": 1
-            }
+            configured_customer_price = float(customer_price_record.get("unit_price") or 0)
+
+            # اگر اپراتور قیمت فاکتور را دستی تغییر داده باشد، مقدار دستی
+            # باید بر قیمت اختصاصی ذخیره‌شده اولویت داشته باشد.
+            if abs(selected_unit_price - configured_customer_price) < 0.5:
+                customer_price_for_sale = {
+                    "price": customer_price_record.get("unit_price"),
+                    "is_active": 1
+                }
+
+                # نام اختصاصی فقط برای همین مشتری و همین فاکتور اعمال می‌شود.
+                custom_name = str(customer_price_record.get("custom_product_name") or "").strip()
+                if custom_name:
+                    product_for_sale["name"] = custom_name
         try:
             case_data = build_sale_case(
                 weighing_result=weighing,
