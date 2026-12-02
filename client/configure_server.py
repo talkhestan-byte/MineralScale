@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """تنظیم آدرس سرور حسابداری برای رایانه باسکول."""
-from database import get_connection, init_db
+from client.database import get_connection, init_db
 
 
 def save_server_url(url):
