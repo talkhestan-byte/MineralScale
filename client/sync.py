@@ -3,12 +3,14 @@ import requests
 import logging
 import time
 
-from database import (
-    get_pending_cases,
-    mark_case_synced,
-    mark_sync_error,
-    get_connection
-)
+try:
+    from .database import (
+        get_pending_cases, mark_case_synced, mark_sync_error, get_connection
+    )
+except ImportError:
+    from database import (
+        get_pending_cases, mark_case_synced, mark_sync_error, get_connection
+    )
 
 
 # آدرس سرور حسابداری
