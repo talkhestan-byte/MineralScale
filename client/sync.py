@@ -72,16 +72,18 @@ def check_server():
 
 
 def sync_master_data():
-    """ابتدا اطلاعات مرکزی را اعمال و سپس رکوردهای جدید محلی را ارسال می‌کند."""
+    """
+    همگام‌سازی اطلاعات پایه با اولویت رایانه باسکول.
+
+    ابتدا نسخه محلی رایانه باسکول روی سرور ثبت می‌شود؛ بنابراین اگر
+    هر دو رایانه در زمان قطع شبکه یک رکورد را تغییر داده باشند،
+    نسخه رایانه باسکول ملاک خواهد بود. سپس اطلاعات سرور دریافت می‌شود
+    تا رکوردهایی که فقط در سرور وجود دارند نیز به رایانه باسکول برسند.
+    """
     base_url = get_server_url()
     try:
-        pulled = requests.get(base_url + "/api/master-data", timeout=REQUEST_TIMEOUT)
-        pulled.raise_for_status()
-        pull_result = pulled.json()
-        if not pull_result.get("success"):
-            return {"success": False, "message": "دریافت اطلاعات پایه ناموفق بود."}
-
-        imported = import_master_records(pull_result.get("records", []))
+        # مرحله اول: ارسال اطلاعات محلی پیش از دریافت اطلاعات سرور.
+        # این ترتیب، تعارض رکوردهای مشترک را به نفع رایانه باسکول حل می‌کند.
         records = export_master_records()
         pushed = requests.post(
             base_url + "/api/master-data",
@@ -91,13 +93,25 @@ def sync_master_data():
         pushed.raise_for_status()
         push_result = pushed.json()
         if not push_result.get("success"):
-            return {"success": False, "message": push_result.get("message", "ارسال اطلاعات پایه ناموفق بود.")}
+            return {
+                "success": False,
+                "message": push_result.get("message", "ارسال اطلاعات پایه ناموفق بود.")
+            }
+
+        # مرحله دوم: دریافت اطلاعات نهایی سرور؛ شامل رکوردهای اختصاصی حسابداری.
+        pulled = requests.get(base_url + "/api/master-data", timeout=REQUEST_TIMEOUT)
+        pulled.raise_for_status()
+        pull_result = pulled.json()
+        if not pull_result.get("success"):
+            return {"success": False, "message": "دریافت اطلاعات پایه ناموفق بود."}
+
+        imported = import_master_records(pull_result.get("records", []))
 
         return {
             "success": True,
             "sent": push_result.get("saved", 0),
             "received": imported,
-            "message": "همگام‌سازی اطلاعات پایه انجام شد."
+            "message": "همگام‌سازی اطلاعات پایه با اولویت رایانه باسکول انجام شد."
         }
     except (requests.RequestException, ValueError) as error:
         logging.warning("Master data sync unavailable: %s", error)
