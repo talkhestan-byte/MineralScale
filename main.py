@@ -17,7 +17,9 @@ from PyQt5.QtWidgets import (
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
     QLineEdit, QTabWidget, QTableWidget, QTableWidgetItem,
     QMessageBox, QInputDialog, QGroupBox, QSpinBox, QDoubleSpinBox,
-    QHeaderView, QDialog, QListWidget, QListWidgetItem
+    QHeaderView, QDialog, QListWidget, QListWidgetItem,
+    QTreeWidget, QTreeWidgetItem, QDateEdit, QFileDialog, QSplitter,
+    QAbstractItemView
 )
 
 from modules.master_data import (
@@ -337,9 +339,23 @@ class MineralScaleWindow(QMainWindow):
 
     def build_reports_tab(self):
         layout = QVBoxLayout(self.reports_tab)
-        title = QLabel("سوابق فاکتورهای ثبت‌شده در سرور مرکزی")
+        title = QLabel("مرکز گزارشات و سوابق باسکول")
         title.setObjectName("pageTitle")
         layout.addWidget(title)
+        description = QLabel(
+            "گزارش‌های توزین، فروش، مشتریان، خودروها و مصالح را از اطلاعات ثبت‌شده استخراج کنید."
+        )
+        layout.addWidget(description)
+        actions = QHBoxLayout()
+        open_btn = QPushButton("باز کردن درختواره گزارشات")
+        open_btn.setObjectName("primaryButton")
+        open_btn.clicked.connect(self.open_reports_window)
+        refresh_btn = QPushButton("به‌روزرسانی سوابق")
+        refresh_btn.clicked.connect(self.refresh_reports)
+        actions.addWidget(open_btn)
+        actions.addWidget(refresh_btn)
+        actions.addStretch(1)
+        layout.addLayout(actions)
         self.report_table = QTableWidget()
         self.report_table.setColumnCount(6)
         self.report_table.setHorizontalHeaderLabels(
@@ -348,9 +364,6 @@ class MineralScaleWindow(QMainWindow):
         self.report_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.report_table.setEditTriggers(QTableWidget.NoEditTriggers)
         layout.addWidget(self.report_table)
-        reload_btn = QPushButton("به‌روزرسانی سوابق")
-        reload_btn.clicked.connect(self.refresh_reports)
-        layout.addWidget(reload_btn)
 
     def refresh_ports(self):
         self.port_combo.clear()
@@ -898,6 +911,282 @@ class MineralScaleWindow(QMainWindow):
             self.refresh_all()
         except Exception as exc:
             QMessageBox.critical(self, "خطا در حذف خودرو", str(exc))
+
+    def open_reports_window(self):
+        self.refresh_reports()
+        dialog = QDialog(self)
+        dialog.setWindowTitle("درختواره گزارشات - MineralScale")
+        dialog.setMinimumSize(1050, 650)
+        dialog.resize(1180, 740)
+        outer = QVBoxLayout(dialog)
+
+        splitter = QSplitter(Qt.Horizontal)
+        tree = QTreeWidget()
+        tree.setHeaderHidden(True)
+        tree.setMinimumWidth(235)
+        tree.setMaximumWidth(310)
+
+        root = QTreeWidgetItem(["گزارشات"])
+        tree.addTopLevelItem(root)
+        groups = [
+            ("گزارشات باسکول", [
+                ("گزارش جزئیات توزین", "weighing"),
+                ("گزارش وزن ناخالص، خالی و خالص", "weights")
+            ]),
+            ("گزارشات فروش", [
+                ("گزارش فروش روزانه", "daily"),
+                ("گزارش فروش ماهانه", "monthly"),
+                ("گزارش فروش بر اساس مشتری", "customer"),
+                ("گزارش فروش بر اساس نوع مصالح", "product")
+            ]),
+            ("گزارشات ناوگان حمل", [
+                ("گزارش عملکرد خودروها", "vehicle")
+            ])
+        ]
+        for group_name, reports in groups:
+            group = QTreeWidgetItem([group_name])
+            root.addChild(group)
+            for title, key in reports:
+                item = QTreeWidgetItem([title])
+                item.setData(0, Qt.UserRole, key)
+                group.addChild(item)
+        tree.expandAll()
+        splitter.addWidget(tree)
+
+        panel = QWidget()
+        panel_layout = QVBoxLayout(panel)
+        filter_row = QHBoxLayout()
+        self.report_from_date = QDateEdit()
+        self.report_from_date.setCalendarPopup(True)
+        self.report_from_date.setDisplayFormat("yyyy/MM/dd")
+        self.report_to_date = QDateEdit()
+        self.report_to_date.setCalendarPopup(True)
+        self.report_to_date.setDisplayFormat("yyyy/MM/dd")
+        today = datetime.now().date()
+        self.report_from_date.setDate(datetime(today.year, today.month, 1).date())
+        self.report_to_date.setDate(today)
+        self.report_customer_filter = QComboBox()
+        self.report_customer_filter.addItem("همه مشتریان", "")
+        for customer in list_customers():
+            self.report_customer_filter.addItem(customer.get("name", ""), customer.get("name", ""))
+        self.report_vehicle_filter = QComboBox()
+        self.report_vehicle_filter.addItem("همه خودروها", "")
+        for vehicle in list_vehicles():
+            self.report_vehicle_filter.addItem(vehicle.get("plate", ""), vehicle.get("plate", ""))
+        self.report_product_filter = QComboBox()
+        self.report_product_filter.addItem("همه مصالح", "")
+        for product in list_products():
+            self.report_product_filter.addItem(product.get("name", ""), product.get("name", ""))
+
+        filter_row.addWidget(QLabel("از تاریخ:"))
+        filter_row.addWidget(self.report_from_date)
+        filter_row.addWidget(QLabel("تا تاریخ:"))
+        filter_row.addWidget(self.report_to_date)
+        panel_layout.addLayout(filter_row)
+
+        filter_row2 = QHBoxLayout()
+        filter_row2.addWidget(QLabel("مشتری:"))
+        filter_row2.addWidget(self.report_customer_filter)
+        filter_row2.addWidget(QLabel("خودرو:"))
+        filter_row2.addWidget(self.report_vehicle_filter)
+        filter_row2.addWidget(QLabel("مصالح:"))
+        filter_row2.addWidget(self.report_product_filter)
+        panel_layout.addLayout(filter_row2)
+
+        self.report_window_title = QLabel("یک گزارش از درختواره انتخاب کنید")
+        self.report_window_title.setObjectName("pageTitle")
+        panel_layout.addWidget(self.report_window_title)
+        self.report_window_table = QTableWidget()
+        self.report_window_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.report_window_table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.report_window_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.report_window_table.horizontalHeader().setStretchLastSection(True)
+        panel_layout.addWidget(self.report_window_table)
+
+        self.report_summary_label = QLabel("تعداد: 0 | وزن خالص: 0 kg | مبلغ: 0 تومان")
+        panel_layout.addWidget(self.report_summary_label)
+        buttons = QHBoxLayout()
+        run_btn = QPushButton("نمایش گزارش")
+        run_btn.clicked.connect(lambda: self.render_selected_report(tree))
+        export_btn = QPushButton("خروجی Excel / CSV")
+        export_btn.clicked.connect(self.export_report_csv)
+        print_btn = QPushButton("چاپ گزارش")
+        print_btn.clicked.connect(self.print_report_window)
+        close_btn = QPushButton("بستن")
+        close_btn.clicked.connect(dialog.accept)
+        buttons.addWidget(run_btn)
+        buttons.addWidget(export_btn)
+        buttons.addWidget(print_btn)
+        buttons.addStretch(1)
+        buttons.addWidget(close_btn)
+        panel_layout.addLayout(buttons)
+
+        tree.itemDoubleClicked.connect(lambda item, col: self.render_selected_report(tree))
+        tree.currentItemChanged.connect(lambda current, previous: self.render_selected_report(tree))
+        self.report_from_date.dateChanged.connect(lambda value: self.render_selected_report(tree))
+        self.report_to_date.dateChanged.connect(lambda value: self.render_selected_report(tree))
+        self.report_customer_filter.currentIndexChanged.connect(lambda value: self.render_selected_report(tree))
+        self.report_vehicle_filter.currentIndexChanged.connect(lambda value: self.render_selected_report(tree))
+        self.report_product_filter.currentIndexChanged.connect(lambda value: self.render_selected_report(tree))
+
+        splitter.addWidget(panel)
+        splitter.setStretchFactor(1, 1)
+        outer.addWidget(splitter)
+        dialog.exec_()
+
+    def report_payload(self, row):
+        try:
+            payload = row.get("payload") or json.loads(row.get("payload_json") or "{}")
+        except (TypeError, ValueError):
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
+        return payload
+
+    def render_selected_report(self, tree):
+        item = tree.currentItem()
+        key = item.data(0, Qt.UserRole) if item else None
+        if not key:
+            return
+
+        start_date = self.report_from_date.date().toString("yyyy-MM-dd")
+        end_date = self.report_to_date.date().toString("yyyy-MM-dd")
+        customer_filter = self.report_customer_filter.currentData() or ""
+        vehicle_filter = self.report_vehicle_filter.currentData() or ""
+        product_filter = self.report_product_filter.currentData() or ""
+        records = []
+
+        for row in self.report_rows:
+            payload = self.report_payload(row)
+            created = str(row.get("created_at") or payload.get("created_at") or payload.get("case_date") or "")[:10]
+            if created and (created < start_date or created > end_date):
+                continue
+            customer = payload.get("customer") or {}
+            vehicle = payload.get("vehicle") or {}
+            driver = payload.get("driver") or {}
+            product = payload.get("product") or {}
+            weighing = payload.get("weighing") or {}
+            sale = payload.get("sale") or {}
+            if customer_filter and customer.get("name") != customer_filter:
+                continue
+            if vehicle_filter and vehicle.get("plate") != vehicle_filter:
+                continue
+            if product_filter and product.get("name") != product_filter:
+                continue
+            try:
+                gross = float(weighing.get("gross_weight_kg") or 0)
+                tare = float(weighing.get("tare_weight_kg") or 0)
+                net = float(weighing.get("net_weight_kg") or max(0, gross - tare))
+                amount = float(sale.get("total_amount") or row.get("total_amount") or 0)
+            except (TypeError, ValueError):
+                gross, tare, net, amount = 0, 0, 0, 0
+            records.append({
+                "date": created, "case": row.get("case_number", payload.get("case_number", "")),
+                "customer": customer.get("name", ""), "vehicle": vehicle.get("plate", ""),
+                "driver": driver.get("name", ""), "product": product.get("name", ""),
+                "gross": gross, "tare": tare, "net": net, "amount": amount
+            })
+
+        titles = {
+            "weighing": "گزارش جزئیات توزین",
+            "weights": "گزارش وزن ناخالص، خالی و خالص",
+            "daily": "گزارش فروش روزانه",
+            "monthly": "گزارش فروش ماهانه",
+            "customer": "گزارش فروش بر اساس مشتری",
+            "product": "گزارش فروش بر اساس نوع مصالح",
+            "vehicle": "گزارش عملکرد خودروها"
+        }
+        self.report_window_title.setText(titles.get(key, "گزارش"))
+        headers = []
+        output = []
+
+        if key in ("weighing", "weights"):
+            headers = ["تاریخ", "شماره حواله", "مشتری", "خودرو", "راننده", "مصالح",
+                       "وزن ناخالص (kg)", "وزن خالی (kg)", "وزن خالص (kg)", "مبلغ (تومان)"]
+            for x in records:
+                output.append([x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
+                               x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]),
+                               int(x["amount"])])
+            if key == "weights":
+                headers = ["تاریخ", "شماره حواله", "مشتری", "خودرو",
+                           "وزن ناخالص (kg)", "وزن خالی (kg)", "وزن خالص (kg)"]
+                output = [[x["date"], x["case"], x["customer"], x["vehicle"],
+                           int(x["gross"]), int(x["tare"]), int(x["net"])] for x in records]
+        else:
+            group_field = {"daily": "date", "monthly": "date", "customer": "customer",
+                           "product": "product", "vehicle": "vehicle"}[key]
+            grouped = {}
+            for x in records:
+                label = x[group_field][:7] if key == "monthly" else (x[group_field] or "نامشخص")
+                bucket = grouped.setdefault(label, {"count": 0, "gross": 0, "tare": 0, "net": 0, "amount": 0})
+                bucket["count"] += 1
+                for field in ("gross", "tare", "net", "amount"):
+                    bucket[field] += x[field]
+            headers = ["عنوان", "تعداد حواله", "وزن ناخالص (kg)", "وزن خالی (kg)",
+                       "وزن خالص (kg)", "مبلغ کل (تومان)"]
+            output = [[label, data["count"], int(data["gross"]), int(data["tare"]),
+                       int(data["net"]), int(data["amount"])]
+                      for label, data in sorted(grouped.items(), reverse=(key in ("daily", "monthly")))]
+
+        self.report_window_table.clear()
+        self.report_window_table.setColumnCount(len(headers))
+        self.report_window_table.setHorizontalHeaderLabels(headers)
+        self.report_window_table.setRowCount(len(output))
+        for r, values in enumerate(output):
+            for col, value in enumerate(values):
+                if isinstance(value, (int, float)):
+                    shown = "{:,}".format(value)
+                else:
+                    shown = str(value)
+                self.report_window_table.setItem(r, col, QTableWidgetItem(shown))
+        self.report_window_table.resizeColumnsToContents()
+        total_net = sum(x["net"] for x in records)
+        total_amount = sum(x["amount"] for x in records)
+        self.report_summary_label.setText(
+            "تعداد حواله: {} | وزن خالص: {:,} kg | مبلغ کل: {:,.0f} تومان".format(
+                len(records), int(total_net), total_amount
+            )
+        )
+        self.current_report_headers = headers
+        self.current_report_rows = output
+
+    def export_report_csv(self):
+        if not getattr(self, "current_report_rows", None):
+            QMessageBox.information(self, "خروجی گزارش", "ابتدا یک گزارش را نمایش دهید.")
+            return
+        path, selected = QFileDialog.getSaveFileName(
+            self, "ذخیره گزارش", "MineralScale-Report.csv", "CSV (*.csv)"
+        )
+        if not path:
+            return
+        try:
+            import csv
+            with open(path, "w", newline="", encoding="utf-8-sig") as handle:
+                writer = csv.writer(handle)
+                writer.writerow(self.current_report_headers)
+                writer.writerows(self.current_report_rows)
+            QMessageBox.information(self, "خروجی گزارش", "فایل گزارش ذخیره شد.")
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در خروجی", str(exc))
+
+    def print_report_window(self):
+        if not getattr(self, "current_report_rows", None):
+            QMessageBox.information(self, "چاپ گزارش", "ابتدا یک گزارش را نمایش دهید.")
+            return
+        printer = QPrinter(QPrinter.HighResolution)
+        dialog = QPrintDialog(printer, self)
+        if dialog.exec_() != QDialog.Accepted:
+            return
+        headers = self.current_report_headers
+        rows = self.current_report_rows
+        html = ['<html><meta charset="utf-8"><body dir="rtl"><h3>{}</h3><table border="1" cellspacing="0" cellpadding="4">'.format(self.report_window_title.text())]
+        html.append("<tr>" + "".join("<th>{}</th>".format(str(x)) for x in headers) + "</tr>")
+        for row in rows:
+            html.append("<tr>" + "".join("<td>{}</td>".format(str(x)) for x in row) + "</tr>")
+        html.append("</table></body></html>")
+        document = QTextDocument()
+        document.setHtml("".join(html))
+        document.print_(printer)
 
     def refresh_reports(self):
         rows = []
