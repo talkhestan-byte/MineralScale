@@ -23,6 +23,7 @@ from PyQt5.QtWidgets import (
 from modules.master_data import (
     init_master_data, add_customer, list_customers,
     add_driver, list_drivers, add_vehicle, list_vehicles,
+    update_vehicle, deactivate_vehicle,
     add_product, list_products,
     set_customer_price, get_customer_price
 )
@@ -315,9 +316,21 @@ class MineralScaleWindow(QMainWindow):
         buttons = QHBoxLayout()
         add_btn = QPushButton("افزودن مورد جدید")
         add_btn.clicked.connect(lambda checked=False, k=kind: self.add_master_item(k))
+        buttons.addWidget(add_btn)
+
+        if kind == "vehicles":
+            edit_btn = QPushButton("ویرایش خودروی انتخاب‌شده")
+            edit_btn.clicked.connect(self.edit_selected_vehicle)
+            delete_btn = QPushButton("حذف خودروی انتخاب‌شده")
+            delete_btn.clicked.connect(self.delete_selected_vehicle)
+            table.setSelectionBehavior(QTableWidget.SelectRows)
+            table.setSelectionMode(QTableWidget.SingleSelection)
+            table.cellDoubleClicked.connect(lambda row, col: self.edit_selected_vehicle())
+            buttons.addWidget(edit_btn)
+            buttons.addWidget(delete_btn)
+
         reload_btn = QPushButton("بازخوانی فهرست")
         reload_btn.clicked.connect(lambda checked=False, k=kind: self.refresh_master_table(k))
-        buttons.addWidget(add_btn)
         buttons.addWidget(reload_btn)
         buttons.addStretch(1)
         layout.addLayout(buttons)
@@ -798,11 +811,8 @@ class MineralScaleWindow(QMainWindow):
                 phone, _ = QInputDialog.getText(self, "اطلاعات راننده", "شماره تماس:")
                 add_driver(name, phone=phone)
             elif kind == "vehicles":
-                plate, ok = QInputDialog.getText(self, "خودرو جدید", "شماره پلاک:")
-                if not ok or not plate.strip(): return
-                tare, ok = QInputDialog.getInt(self, "وزن خالی خودرو", "وزن خالی (کیلوگرم):", 5000, 1, 100000)
-                if not ok: return
-                add_vehicle(plate, tare)
+                self.open_vehicle_editor()
+                return
             else:
                 name, ok = QInputDialog.getText(self, "کالای جدید", "نام مصالح:")
                 if not ok or not name.strip(): return
@@ -812,6 +822,82 @@ class MineralScaleWindow(QMainWindow):
             self.refresh_all()
         except Exception as exc:
             QMessageBox.critical(self, "خطا", str(exc))
+
+    def selected_vehicle_record(self):
+        table = self.vehicles_table
+        row = table.currentRow()
+        if row < 0:
+            QMessageBox.information(self, "انتخاب خودرو", "ابتدا یک خودرو از فهرست انتخاب کنید.")
+            return None
+        id_item = table.item(row, 0)
+        if not id_item:
+            return None
+        vehicle_id = int(id_item.text())
+        return next((v for v in list_vehicles() if int(v.get("id", 0)) == vehicle_id), None)
+
+    def open_vehicle_editor(self, vehicle=None):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("ویرایش خودرو" if vehicle else "ثبت خودروی جدید")
+        dialog.setModal(True)
+        dialog.resize(390, 230)
+        form = QFormLayout(dialog)
+
+        plate_input = QLineEdit(str((vehicle or {}).get("plate", "")))
+        tare_input = QSpinBox()
+        tare_input.setRange(1, 100000)
+        tare_input.setSingleStep(100)
+        tare_input.setSuffix(" کیلوگرم")
+        tare_input.setValue(int(float((vehicle or {}).get("current_tare_weight") or 5000)))
+        description_input = QLineEdit(str((vehicle or {}).get("description", "")))
+
+        form.addRow("شماره پلاک:", plate_input)
+        form.addRow("وزن خالی:", tare_input)
+        form.addRow("نوع / توضیحات خودرو:", description_input)
+
+        buttons = QHBoxLayout()
+        save_btn = QPushButton("ذخیره")
+        cancel_btn = QPushButton("انصراف")
+        save_btn.clicked.connect(dialog.accept)
+        cancel_btn.clicked.connect(dialog.reject)
+        buttons.addWidget(save_btn)
+        buttons.addWidget(cancel_btn)
+        form.addRow(buttons)
+
+        if dialog.exec_() != QDialog.Accepted:
+            return
+        try:
+            if vehicle:
+                update_vehicle(int(vehicle["id"]), plate_input.text(),
+                               tare_input.value(), description_input.text())
+            else:
+                add_vehicle(plate_input.text(), tare_input.value(),
+                            description_input.text())
+            self.refresh_all()
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در ذخیره خودرو", str(exc))
+
+    def edit_selected_vehicle(self):
+        vehicle = self.selected_vehicle_record()
+        if vehicle:
+            self.open_vehicle_editor(vehicle)
+
+    def delete_selected_vehicle(self):
+        vehicle = self.selected_vehicle_record()
+        if not vehicle:
+            return
+        answer = QMessageBox.question(
+            self, "تأیید حذف خودرو",
+            "خودروی با پلاک «{}» از فهرست خودروهای فعال خارج شود؟\n"
+            "سوابق توزین و بارنامه‌های قبلی حفظ خواهند شد.".format(vehicle.get("plate", "")),
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            deactivate_vehicle(int(vehicle["id"]))
+            self.refresh_all()
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در حذف خودرو", str(exc))
 
     def refresh_reports(self):
         rows = []
