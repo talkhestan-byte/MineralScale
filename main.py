@@ -9,7 +9,7 @@ import requests
 import json
 from datetime import datetime
 
-from PyQt5.QtCore import Qt, QThread, QTimer, pyqtSignal
+from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal
 from PyQt5.QtGui import QFont, QTextDocument
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog
 from PyQt5.QtWidgets import (
@@ -963,8 +963,8 @@ class MineralScaleWindow(QMainWindow):
         self.report_to_date.setCalendarPopup(True)
         self.report_to_date.setDisplayFormat("yyyy/MM/dd")
         today = datetime.now().date()
-        self.report_from_date.setDate(datetime(today.year, today.month, 1).date())
-        self.report_to_date.setDate(today)
+        self.report_from_date.setDate(QDate(today.year, today.month, 1))
+        self.report_to_date.setDate(QDate(today.year, today.month, today.day))
         self.report_customer_filter = QComboBox()
         self.report_customer_filter.addItem("همه مشتریان", "")
         for customer in list_customers():
@@ -1197,14 +1197,31 @@ class MineralScaleWindow(QMainWindow):
             if result.get("success"):
                 rows = result.get("cases", [])
         except Exception:
-            # در زمان قطع شبکه، سوابق محلی همین رایانه نمایش داده می‌شود.
-            connection = get_connection()
+            rows = []
+
+        # پرونده‌های محلیِ هنوز همگام‌نشده نیز در گزارش‌ها باقی بمانند.
+        connection = get_connection()
+        try:
+            local_rows = [dict(row) for row in connection.execute(
+                "SELECT case_number, created_at, payload_json FROM local_cases ORDER BY id DESC LIMIT 500"
+            ).fetchall()]
+        finally:
+            connection.close()
+
+        known = set()
+        for item in rows:
+            payload = item.get("payload") or {}
+            known.add(item.get("case_uuid") or payload.get("case_uuid") or item.get("case_number"))
+        for item in local_rows:
             try:
-                rows = [dict(row) for row in connection.execute(
-                    "SELECT case_number, created_at, payload_json FROM local_cases ORDER BY id DESC LIMIT 500"
-                ).fetchall()]
-            finally:
-                connection.close()
+                payload = json.loads(item.get("payload_json") or "{}")
+            except (TypeError, ValueError):
+                payload = {}
+            identity = payload.get("case_uuid") or item.get("case_number")
+            if identity not in known:
+                rows.append(item)
+                known.add(identity)
+        rows.sort(key=lambda item: str(item.get("created_at", "")), reverse=True)
         self.report_rows = rows
         self.report_table.setRowCount(len(rows))
         for r, row in enumerate(rows):
