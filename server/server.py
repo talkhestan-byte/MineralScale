@@ -146,6 +146,57 @@ def list_cases():
         }), 500
 
 
+
+@app.route("/api/master-data", methods=["GET", "POST"])
+def master_data():
+    """ذخیره و دریافت فهرست مشترک مشتریان، رانندگان، خودروها و مصالح."""
+    allowed_types = {"customers", "drivers", "vehicles", "products"}
+    connection = get_connection()
+    try:
+        if request.method == "POST":
+            body = request.get_json(silent=True) or {}
+            records = body.get("records", [])
+            if not isinstance(records, list) or len(records) > 2000:
+                return jsonify({"success": False, "message": "فهرست اطلاعات معتبر نیست."}), 400
+            saved = 0
+            for item in records:
+                if not isinstance(item, dict):
+                    continue
+                kind = item.get("record_type")
+                payload = item.get("data") or {}
+                key = str(item.get("natural_key") or "").strip()
+                if kind not in allowed_types or not key or not isinstance(payload, dict):
+                    continue
+                connection.execute("""
+                    INSERT INTO master_records(record_type, natural_key, payload_json, updated_at)
+                    VALUES(?, ?, ?, ?)
+                    ON CONFLICT(record_type, natural_key)
+                    DO UPDATE SET payload_json=excluded.payload_json, updated_at=excluded.updated_at
+                """, (kind, key, __import__("json").dumps(payload, ensure_ascii=False),
+                      datetime.now().isoformat(timespec="seconds")))
+                saved += 1
+            connection.commit()
+            return jsonify({"success": True, "saved": saved})
+        rows = connection.execute("""
+            SELECT record_type, natural_key, payload_json, updated_at
+            FROM master_records ORDER BY record_type, natural_key
+        """).fetchall()
+        import json
+        records = [{
+            "record_type": row["record_type"],
+            "natural_key": row["natural_key"],
+            "data": json.loads(row["payload_json"]),
+            "updated_at": row["updated_at"]
+        } for row in rows]
+        return jsonify({"success": True, "records": records, "count": len(records)})
+    except Exception:
+        connection.rollback()
+        logging.exception("Master data synchronization failed")
+        return jsonify({"success": False, "message": "خطا در همگام‌سازی اطلاعات پایه."}), 500
+    finally:
+        connection.close()
+
+
 @app.errorhandler(404)
 def not_found(error):
     return jsonify({
