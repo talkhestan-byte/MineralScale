@@ -1,11 +1,12 @@
 
 import sqlite3
 import json
+import sys
 from pathlib import Path
 from datetime import datetime
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 DB_PATH = DATA_DIR / "mineral_scale.db"
 
