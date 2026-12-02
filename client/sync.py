@@ -211,6 +211,9 @@ def run_sync_loop(interval=15):
     while True:
 
         try:
+            master_result = sync_master_data()
+            if not master_result.get("success"):
+                logging.debug("Master data sync skipped: %s", master_result.get("message"))
             result = sync_pending_cases()
 
             if result.get("sent", 0) > 0:
