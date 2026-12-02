@@ -581,21 +581,49 @@ def export_master_records():
             for row in rows:
                 data = dict(row)
                 if kind == "customers":
-                    natural = "{}|{}".format(data.get("name", "").strip().casefold(),
-                                               data.get("phone", "").strip())
+                    natural = "{}|{}".format(str(data.get("name") or "").strip().casefold(),
+                                               str(data.get("phone") or "").strip())
                 elif kind == "drivers":
-                    natural = "{}|{}".format(data.get("name", "").strip().casefold(),
-                                               data.get("phone", "").strip())
+                    natural = "{}|{}".format(str(data.get("name") or "").strip().casefold(),
+                                               str(data.get("phone") or "").strip())
                 elif kind == "vehicles":
-                    natural = data.get("plate", "").strip().casefold()
+                    natural = str(data.get("plate") or "").strip().casefold()
                 else:
-                    natural = data.get("name", "").strip().casefold()
+                    natural = str(data.get("name") or "").strip().casefold()
                 if natural.strip("|"):
                     result.append({
                         "record_type": kind,
                         "natural_key": natural,
                         "data": data
                     })
+
+        # قیمت اختصاصی مشتری نیز باید بین دو رایانه مشترک باشد.
+        price_rows = connection.execute("""
+            SELECT cp.*, c.name AS customer_name, c.phone AS customer_phone,
+                   p.name AS product_name
+            FROM customer_prices cp
+            JOIN customers c ON c.id = cp.customer_id
+            JOIN products p ON p.id = cp.product_id
+        """).fetchall()
+        for row in price_rows:
+            data = dict(row)
+            natural = "{}|{}|{}".format(
+                str(data.get("customer_name") or "").strip().casefold(),
+                str(data.get("customer_phone") or "").strip(),
+                str(data.get("product_name") or "").strip().casefold()
+            )
+            result.append({
+                "record_type": "customer_prices",
+                "natural_key": natural,
+                "data": {
+                    "customer_name": data["customer_name"],
+                    "customer_phone": data["customer_phone"],
+                    "product_name": data["product_name"],
+                    "custom_product_name": data.get("custom_product_name") or "",
+                    "unit_price": data.get("unit_price") or "0",
+                    "is_active": int(data.get("is_active", 1))
+                }
+            })
         return result
     finally:
         connection.close()
@@ -672,6 +700,41 @@ def import_master_records(records):
                         (vehicle_id, tare_weight, recorded_at, description)
                         VALUES (?, ?, ?, ?)""",
                         (cur.lastrowid, tare, now(), "دریافت از سرور مرکزی"))
+                imported += 1
+            elif kind == "customer_prices":
+                customer_name = str(data.get("customer_name") or "").strip()
+                customer_phone = str(data.get("customer_phone") or "").strip()
+                product_name = str(data.get("product_name") or "").strip()
+                if not customer_name or not product_name:
+                    continue
+                customer = connection.execute(
+                    "SELECT id FROM customers WHERE name=? AND phone=?",
+                    (customer_name, customer_phone)
+                ).fetchone()
+                product = connection.execute(
+                    "SELECT id FROM products WHERE name=?",
+                    (product_name,)
+                ).fetchone()
+                if not customer or not product:
+                    # Defer this price until its customer and product arrive.
+                    continue
+                connection.execute("""
+                    INSERT INTO customer_prices (
+                        customer_id, product_id, custom_product_name,
+                        unit_price, is_active, created_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(customer_id, product_id)
+                    DO UPDATE SET
+                        custom_product_name=excluded.custom_product_name,
+                        unit_price=excluded.unit_price,
+                        is_active=excluded.is_active
+                """, (
+                    customer["id"], product["id"],
+                    str(data.get("custom_product_name") or ""),
+                    str(data.get("unit_price") or "0"),
+                    int(data.get("is_active", 1)), now()
+                ))
                 imported += 1
             elif kind == "products":
                 name = str(data.get("name") or "").strip()
