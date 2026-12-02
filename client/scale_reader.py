@@ -181,10 +181,16 @@ class ScaleReader:
             self._text_buffer = ""
             if not line:
                 return None
-            match = re.search(r"[-+]?\d+(?:[.,]\d+)?", line)
+            match = re.search(r"[-+]?\d[\d,]*(?:\.\d+)?", line)
             if not match:
                 return None
-            number = match.group(0).replace(",", ".")
+            number = match.group(0)
+            if "," in number and "." not in number:
+                groups = number.lstrip("+-").split(",")
+                if len(groups) > 1 and all(len(part) == 3 for part in groups[1:]):
+                    number = number.replace(",", "")
+                else:
+                    number = number.replace(",", ".")
             try:
                 weight = int(round(float(number)))
             except ValueError:
