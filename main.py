@@ -864,7 +864,7 @@ class MineralScaleWindow(QMainWindow):
         self.report_index = max(0, min(len(self.report_rows) - 1, self.report_index + direction))
         row = self.report_rows[self.report_index]
         try:
-            payload = json.loads(row.get("payload_json") or "{}")
+            payload = row.get("payload") or json.loads(row.get("payload_json") or "{}")
         except (TypeError, ValueError):
             payload = {}
         if not payload and row.get("case_uuid"):
