@@ -26,6 +26,7 @@ from modules.settings import init_settings, get_setting, set_setting
 from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
+from client.sync import run_sync_loop
 
 
 APP_TITLE = "MineralScale | فروش و مدیریت باسکول"
@@ -107,6 +108,8 @@ class MineralScaleWindow(QMainWindow):
 
         self.refresh_all()
         self.start_scale()
+        self.sync_thread = threading.Thread(target=run_sync_loop, daemon=True)
+        self.sync_thread.start()
 
     def build_invoice_tab(self):
         root = QVBoxLayout(self.invoice_tab)
