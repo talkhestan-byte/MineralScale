@@ -30,6 +30,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path package/server | Out-Null
           Copy-Item server/*.py package/server/
           Copy-Item run_central_server.bat package/
+          Copy-Item configure_server.bat package/
           Copy-Item run_mineralscale.bat package/
           Copy-Item requirements.txt package/
           New-Item -ItemType Directory -Force -Path package/client | Out-Null
