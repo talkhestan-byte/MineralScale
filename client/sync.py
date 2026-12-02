@@ -14,7 +14,7 @@ from database import (
 # بعداً IP واقعی کامپیوتر حسابداری را اینجا قرار می‌دهیم.
 SERVER_URL = "http://127.0.0.1:5000"
 
-SEND_CASE_URL = SERVER_URL + "/api/cases"
+
 
 REQUEST_TIMEOUT = 10
 
@@ -24,6 +24,21 @@ logging.basicConfig(
 )
 
 
+def get_server_url():
+    """خواندن آدرس سرور از تنظیمات محلی این رایانه."""
+    connection = get_connection()
+    try:
+        row = connection.execute(
+            "SELECT setting_value FROM client_settings WHERE setting_key=?",
+            ("server_url",)
+        ).fetchone()
+        if row and row["setting_value"]:
+            return row["setting_value"].rstrip("/")
+        return SERVER_URL
+    finally:
+        connection.close()
+
+
 def check_server():
     """
     بررسی ارتباط با سرور مرکزی
@@ -31,7 +46,7 @@ def check_server():
 
     try:
         response = requests.get(
-            SERVER_URL + "/api/health",
+            get_server_url() + "/api/health",
             timeout=REQUEST_TIMEOUT
         )
 
@@ -77,7 +92,7 @@ def sync_pending_cases():
 
         try:
             response = requests.post(
-                SEND_CASE_URL,
+                get_server_url() + "/api/cases",
                 json=payload,
                 timeout=REQUEST_TIMEOUT
             )
