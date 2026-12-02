@@ -72,9 +72,16 @@ def check_server():
 
 
 def sync_master_data():
-    """ارسال اطلاعات پایه این رایانه و دریافت اطلاعات مشترک از سرور."""
+    """ابتدا اطلاعات مرکزی را اعمال و سپس رکوردهای جدید محلی را ارسال می‌کند."""
     base_url = get_server_url()
     try:
+        pulled = requests.get(base_url + "/api/master-data", timeout=REQUEST_TIMEOUT)
+        pulled.raise_for_status()
+        pull_result = pulled.json()
+        if not pull_result.get("success"):
+            return {"success": False, "message": "دریافت اطلاعات پایه ناموفق بود."}
+
+        imported = import_master_records(pull_result.get("records", []))
         records = export_master_records()
         pushed = requests.post(
             base_url + "/api/master-data",
@@ -86,13 +93,6 @@ def sync_master_data():
         if not push_result.get("success"):
             return {"success": False, "message": push_result.get("message", "ارسال اطلاعات پایه ناموفق بود.")}
 
-        pulled = requests.get(base_url + "/api/master-data", timeout=REQUEST_TIMEOUT)
-        pulled.raise_for_status()
-        pull_result = pulled.json()
-        if not pull_result.get("success"):
-            return {"success": False, "message": "دریافت اطلاعات پایه ناموفق بود."}
-
-        imported = import_master_records(pull_result.get("records", []))
         return {
             "success": True,
             "sent": push_result.get("saved", 0),
@@ -102,7 +102,6 @@ def sync_master_data():
     except (requests.RequestException, ValueError) as error:
         logging.warning("Master data sync unavailable: %s", error)
         return {"success": False, "message": str(error)}
-
 
 def sync_pending_cases():
     """
