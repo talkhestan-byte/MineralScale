@@ -11,6 +11,7 @@ on:
       - "run_*.bat"
       - "configure_server.bat"
       - "requirements.txt"
+      - "tests/**"
       - ".github/workflows/build-windows.yml"
 jobs:
   build:
