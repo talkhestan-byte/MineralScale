@@ -397,20 +397,67 @@ def update_vehicle_tare(
         connection.close()
 
 
+def update_vehicle(vehicle_id, plate, tare_weight, description=""):
+    plate = clean_text(plate, "شماره پلاک")
+    tare = positive_weight(tare_weight)
+    connection = get_connection()
+    try:
+        current = connection.execute(
+            "SELECT plate, current_tare_weight FROM vehicles WHERE id=? AND is_active=1",
+            (vehicle_id,)
+        ).fetchone()
+        if not current:
+            raise ValueError("خودرو پیدا نشد یا غیرفعال است.")
+
+        old_tare = str(current["current_tare_weight"])
+        connection.execute("""
+            UPDATE vehicles
+            SET plate=?, description=?, current_tare_weight=?
+            WHERE id=?
+        """, (plate, str(description or "").strip(), tare, vehicle_id))
+
+        if str(tare) != old_tare:
+            connection.execute("""
+                INSERT INTO vehicle_tare_history (
+                    vehicle_id, tare_weight, recorded_at, description
+                ) VALUES (?, ?, ?, ?)
+            """, (vehicle_id, tare, now(), "ویرایش وزن خالی خودرو"))
+
+        connection.commit()
+        return True
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        raise ValueError("این شماره پلاک برای خودروی دیگری ثبت شده است.")
+    finally:
+        connection.close()
+
+
+def deactivate_vehicle(vehicle_id):
+    """حذف نرم؛ سوابق توزین و بارنامه‌های قبلی حفظ می‌شوند."""
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "UPDATE vehicles SET is_active=0 WHERE id=? AND is_active=1",
+            (vehicle_id,)
+        )
+        connection.commit()
+        if cursor.rowcount == 0:
+            raise ValueError("خودرو پیدا نشد یا قبلاً حذف شده است.")
+        return True
+    finally:
+        connection.close()
+
+
 def list_vehicles(search=""):
     connection = get_connection()
-
     try:
         term = "%{}%".format(search)
-
         rows = connection.execute("""
             SELECT * FROM vehicles
-            WHERE plate LIKE ?
+            WHERE is_active=1 AND plate LIKE ?
             ORDER BY plate
         """, (term,)).fetchall()
-
         return [dict(row) for row in rows]
-
     finally:
         connection.close()
 
