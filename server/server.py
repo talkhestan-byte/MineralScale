@@ -150,7 +150,7 @@ def list_cases():
 @app.route("/api/master-data", methods=["GET", "POST"])
 def master_data():
     """ذخیره و دریافت فهرست مشترک مشتریان، رانندگان، خودروها و مصالح."""
-    allowed_types = {"customers", "drivers", "vehicles", "products"}
+    allowed_types = {"customers", "drivers", "vehicles", "products", "customer_prices"}
     connection = get_connection()
     try:
         if request.method == "POST":
