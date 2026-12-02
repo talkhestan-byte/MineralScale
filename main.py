@@ -1008,7 +1008,7 @@ class MineralScaleWindow(QMainWindow):
         buttons = QHBoxLayout()
         run_btn = QPushButton("نمایش گزارش")
         run_btn.clicked.connect(lambda: self.render_selected_report(tree))
-        export_btn = QPushButton("خروجی Excel / CSV")
+        export_btn = QPushButton("ذخیره CSV (قابل بازشدن در Excel)")
         export_btn.clicked.connect(self.export_report_csv)
         print_btn = QPushButton("چاپ گزارش")
         print_btn.clicked.connect(self.print_report_window)
