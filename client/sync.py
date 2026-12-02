@@ -6,7 +6,8 @@ import time
 from database import (
     get_pending_cases,
     mark_case_synced,
-    mark_sync_error
+    mark_sync_error,
+    get_connection
 )
 
 
