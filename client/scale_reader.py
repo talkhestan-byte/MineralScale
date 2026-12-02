@@ -2,6 +2,7 @@
 import serial
 import serial.tools.list_ports
 import time
+import re
 
 
 class ScaleReader:
@@ -33,6 +34,7 @@ class ScaleReader:
         self.baudrate = baudrate
         self.timeout = timeout
         self.connection = None
+        self._text_buffer = ""
 
     def list_ports(self):
         """
@@ -152,15 +154,52 @@ class ScaleReader:
 
     def read_weight(self):
         """
-        خواندن یک وزن از باسکول
+        خواندن وزن با پشتیبانی از دو خروجی متداول نمایشگر:
+        ۱) فریم باینری پنج‌بایتی مستند همین پروژه
+        ۲) خروجی متنی ASCII که وزن را در یک خط و با CR/LF می‌فرستد
         """
 
-        frame = self.read_frame()
+        if not self.connection or not self.connection.is_open:
+            raise RuntimeError("اتصال به باسکول برقرار نیست.")
 
-        if frame is None:
+        raw = self.connection.read(1)
+        if not raw:
             return None
 
-        return self.decode_weight(frame)
+        value = raw[0]
+
+        # پروتکل باینری پنج‌بایتی موجود؛ بدون تغییر در فرمول رمزگشایی.
+        if value in (0x90, 0x98):
+            remaining = self.connection.read(4)
+            if len(remaining) != 4 or any(item >= 128 for item in remaining):
+                return None
+            return self.decode_weight(bytes([value]) + remaining)
+
+        # پشتیبانی تکمیلی از نمایشگرهایی که وزن را به شکل متن سریال می‌فرستند.
+        if value in (10, 13):
+            line = self._text_buffer.strip()
+            self._text_buffer = ""
+            if not line:
+                return None
+            match = re.search(r"[-+]?\d+(?:[.,]\d+)?", line)
+            if not match:
+                return None
+            number = match.group(0).replace(",", ".")
+            try:
+                weight = int(round(float(number)))
+            except ValueError:
+                return None
+            return weight if weight >= 0 else None
+
+        char = chr(value)
+        if char.isdigit() or char in "+-., ":
+            self._text_buffer += char
+            if len(self._text_buffer) > 40:
+                self._text_buffer = self._text_buffer[-20:]
+        else:
+            self._text_buffer = ""
+
+        return None
 
 
 def print_available_ports():
