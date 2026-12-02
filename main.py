@@ -23,7 +23,8 @@ from PyQt5.QtWidgets import (
 from modules.master_data import (
     init_master_data, add_customer, list_customers,
     add_driver, list_drivers, add_vehicle, list_vehicles,
-    add_product, list_products
+    add_product, list_products,
+    set_customer_price, get_customer_price
 )
 from modules.settings import init_settings, get_setting, set_setting
 from modules.sales import build_sale_case, save_sale_case
@@ -245,6 +246,11 @@ class MineralScaleWindow(QMainWindow):
         goods.addWidget(self.amount_value, 5, 1)
         goods.addWidget(QLabel("مبلغ نهایی فاکتور"), 5, 2)
         goods.addWidget(self.total_value, 5, 3)
+        self.price_status = QLabel("قیمت عمومی کالا")
+        self.customer_price_button = QPushButton("ثبت / ویرایش قیمت اختصاصی مشتری")
+        self.customer_price_button.clicked.connect(self.edit_customer_price)
+        goods.addWidget(self.price_status, 6, 0, 1, 2)
+        goods.addWidget(self.customer_price_button, 6, 2, 1, 2)
         root.addWidget(goods_box)
 
         actions = QHBoxLayout()
@@ -262,6 +268,7 @@ class MineralScaleWindow(QMainWindow):
         actions.addStretch(1)
         root.addLayout(actions)
 
+        self.customer_combo.currentIndexChanged.connect(self.product_changed)
         self.product_combo.currentIndexChanged.connect(self.product_changed)
         self.vehicle_combo.currentIndexChanged.connect(self.vehicle_changed)
 
@@ -399,11 +406,59 @@ class MineralScaleWindow(QMainWindow):
 
     def product_changed(self):
         product = self.selected_record(self.product_combo)
-        if product:
-            self.unit_price.blockSignals(True)
+        customer = self.selected_record(self.customer_combo)
+        if not product:
+            return
+
+        customer_price = get_customer_price(customer["id"], product["id"]) if customer else None
+        self.unit_price.blockSignals(True)
+        if customer_price and int(customer_price.get("is_active", 0)) == 1:
+            self.unit_price.setValue(float(customer_price.get("unit_price") or 0))
+            self.price_status.setText("قیمت اختصاصی این مشتری فعال است")
+        else:
             self.unit_price.setValue(float(product.get("default_price") or 0))
-            self.unit_price.blockSignals(False)
-            self.update_totals()
+            self.price_status.setText("قیمت عمومی کالا اعمال می‌شود")
+        self.unit_price.blockSignals(False)
+        self.update_totals()
+
+    def edit_customer_price(self):
+        customer = self.selected_record(self.customer_combo)
+        product = self.selected_record(self.product_combo)
+        if not customer or not product:
+            QMessageBox.warning(self, "قیمت اختصاصی", "ابتدا مشتری و کالا را انتخاب کنید.")
+            return
+
+        current = get_customer_price(customer["id"], product["id"])
+        default_value = float(current.get("unit_price") if current else self.unit_price.value())
+        price, accepted = QInputDialog.getDouble(
+            self, "قیمت اختصاصی مشتری",
+            "قیمت هر تن برای {} - {} (تومان):".format(
+                customer.get("name", ""), product.get("name", "")
+            ),
+            default_value, 0, 999999999999, 0
+        )
+        if not accepted:
+            return
+
+        custom_name, accepted = QInputDialog.getText(
+            self, "نام اختصاصی مصالح", "نام نمایشی اختصاصی (اختیاری):",
+            text=(current or {}).get("custom_product_name", "")
+        )
+        if not accepted:
+            return
+
+        try:
+            set_customer_price(
+                customer["id"], product["id"], price,
+                is_active=True, custom_product_name=custom_name
+            )
+            self.product_changed()
+            QMessageBox.information(
+                self, "قیمت اختصاصی",
+                "قیمت اختصاصی ذخیره شد و در همگام‌سازی بعدی به رایانه دیگر منتقل می‌شود."
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در ذخیره قیمت", str(exc))
 
     def vehicle_changed(self):
         vehicle = self.selected_record(self.vehicle_combo)
@@ -438,6 +493,13 @@ class MineralScaleWindow(QMainWindow):
         }
         product_for_sale = dict(product)
         product_for_sale["default_price"] = str(self.unit_price.value())
+        customer_price_record = get_customer_price(customer["id"], product["id"])
+        customer_price_for_sale = None
+        if customer_price_record and int(customer_price_record.get("is_active", 0)) == 1:
+            customer_price_for_sale = {
+                "price": customer_price_record.get("unit_price"),
+                "is_active": 1
+            }
         try:
             case_data = build_sale_case(
                 weighing_result=weighing,
@@ -445,7 +507,7 @@ class MineralScaleWindow(QMainWindow):
                 driver=driver,
                 vehicle=vehicle,
                 product=product_for_sale,
-                customer_price=None,
+                customer_price=customer_price_for_sale,
                 vat_rate=self.vat_rate.value(),
                 price_includes_vat=False,
                 sale_type=self.sale_type.currentData(),
