@@ -753,7 +753,7 @@ class MineralScaleWindow(QMainWindow):
         <table>
         <tr><th>مشتری</th><td>{}</td><th>خودرو</th><td>{}</td></tr>
         <tr><th>راننده</th><td>{}</td><th>کالا</th><td>{}</td></tr>
-        <tr><th>وزن ناخالص</th><td>{:,} kg</td><th>وزن خالی</th><td>{:,} kg</td></tr>
+        <tr><th>وزن پر</th><td>{:,} kg</td><th>وزن خالی</th><td>{:,} kg</td></tr>
         <tr><th>وزن خالص</th><td>{:,} kg</td><th>مقدار</th><td>{:.3f} تن</td></tr>
         <tr><th>قیمت هر تن</th><td>{:,.0f}</td><th>مبلغ کالا</th><td>{:,.0f}</td></tr>
         <tr><th>مالیات</th><td>{:,.0f}</td><th>کرایه حمل</th><td>{:,.0f}</td></tr>
@@ -1130,7 +1130,7 @@ class MineralScaleWindow(QMainWindow):
         groups = [
             ("گزارشات باسکول", [
                 ("گزارش جزئیات توزین", "weighing"),
-                ("گزارش وزن ناخالص، خالی و خالص", "weights")
+                ("گزارش وزن پر، خالی و خالص", "weights")
             ]),
             ("گزارشات فروش", [
                 ("گزارش فروش روزانه", "daily"),
@@ -1288,7 +1288,7 @@ class MineralScaleWindow(QMainWindow):
 
         titles = {
             "weighing": "گزارش جزئیات توزین",
-            "weights": "گزارش وزن ناخالص، خالی و خالص",
+            "weights": "گزارش وزن پر، خالی و خالص",
             "daily": "گزارش فروش روزانه",
             "monthly": "گزارش فروش ماهانه",
             "customer": "گزارش فروش بر اساس مشتری",
@@ -1301,14 +1301,14 @@ class MineralScaleWindow(QMainWindow):
 
         if key in ("weighing", "weights"):
             headers = ["تاریخ", "شماره حواله", "مشتری", "خودرو", "راننده", "مصالح",
-                       "وزن ناخالص (kg)", "وزن خالی (kg)", "وزن خالص (kg)", "مبلغ (تومان)"]
+                       "وزن پر (kg)", "وزن خالی (kg)", "وزن خالص (kg)", "مبلغ (تومان)"]
             for x in records:
                 output.append([x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
                                x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]),
                                int(x["amount"])])
             if key == "weights":
                 headers = ["تاریخ", "شماره حواله", "مشتری", "خودرو",
-                           "وزن ناخالص (kg)", "وزن خالی (kg)", "وزن خالص (kg)"]
+                           "وزن پر (kg)", "وزن خالی (kg)", "وزن خالص (kg)"]
                 output = [[x["date"], x["case"], x["customer"], x["vehicle"],
                            int(x["gross"]), int(x["tare"]), int(x["net"])] for x in records]
         else:
@@ -1321,7 +1321,7 @@ class MineralScaleWindow(QMainWindow):
                 bucket["count"] += 1
                 for field in ("gross", "tare", "net", "amount"):
                     bucket[field] += x[field]
-            headers = ["عنوان", "تعداد حواله", "وزن ناخالص (kg)", "وزن خالی (kg)",
+            headers = ["عنوان", "تعداد حواله", "وزن پر (kg)", "وزن خالی (kg)",
                        "وزن خالص (kg)", "مبلغ کل (تومان)"]
             output = [[label, data["count"], int(data["gross"]), int(data["tare"]),
                        int(data["net"]), int(data["amount"])]
@@ -1494,15 +1494,15 @@ def main():
         QWidget { background: #f3f5f8; color: #202b3c; }
         QMainWindow { background: #f3f5f8; }
         QTabWidget::pane { border: 1px solid #d5dce5; background: white; }
-        QTabBar::tab { background: #e5eaf1; padding: 12px 22px; margin: 2px; }
+        QTabBar::tab { background: #e5eaf1; padding: 7px 12px; margin: 1px; }
         QTabBar::tab:selected { background: #ffffff; color: #1769aa; font-weight: bold; }
-        QGroupBox { border: 1px solid #d5dce5; border-radius: 8px; margin-top: 12px; padding: 14px; font-weight: bold; background: white; }
+        QGroupBox { border: 1px solid #d5dce5; border-radius: 6px; margin-top: 8px; padding: 7px; font-weight: bold; background: white; }
         QGroupBox::title { subcontrol-origin: margin; right: 12px; padding: 0 6px; }
-        QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; border: 1px solid #cbd4df; border-radius: 4px; padding: 2px 4px; min-height: 14px; max-height: 25px; }
-        QPushButton { background: #e5ebf2; border: 1px solid #cbd4df; border-radius: 5px; padding: 5px 9px; min-height: 18px; }
+        QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; border: 1px solid #cbd4df; border-radius: 3px; padding: 1px 3px; min-height: 12px; max-height: 22px; font-size: 9pt; }
+        QPushButton { background: #e5ebf2; border: 1px solid #cbd4df; border-radius: 4px; padding: 3px 6px; min-height: 16px; }
         QPushButton:hover { background: #d7e5f4; }
         QPushButton#primaryButton { background: #1769aa; color: white; font-weight: bold; }
-        QLabel#pageTitle { font-size: 19px; font-weight: bold; color: #173b60; padding: 8px; }
+        QLabel#pageTitle { font-size: 15px; font-weight: bold; color: #173b60; padding: 4px; }
         QLabel#weightDisplay { background: #17231d; color: #c9ff55; border: 2px solid #35473b; border-radius: 5px; font-size: 16px; font-weight: bold; padding: 2px; min-width: 52px; max-width: 110px; min-height: 24px; }
         QLabel#totalAmount { color: #126b42; font-size: 18px; font-weight: bold; }
         QTableWidget { background: white; gridline-color: #e0e5eb; }
