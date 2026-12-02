@@ -107,7 +107,8 @@ class MineralScaleWindow(QMainWindow):
         self.build_reports_tab()
 
         self.refresh_all()
-        self.start_scale()
+        self.refresh_ports()
+        self.scale_status.setText('برای اتصال، پورت باسکول را انتخاب کنید')
         self.sync_thread = threading.Thread(target=run_sync_loop, daemon=True)
         self.sync_thread.start()
 
@@ -158,6 +159,10 @@ class MineralScaleWindow(QMainWindow):
         self.first_button = QPushButton("ثبت وزن اول")
         self.second_button = QPushButton("ثبت وزن دوم")
         self.reset_button = QPushButton("شروع توزین جدید")
+        self.port_combo = QComboBox()
+        self.port_combo.setMinimumWidth(150)
+        self.connect_scale_button = QPushButton("اتصال به باسکول")
+        self.connect_scale_button.clicked.connect(self.toggle_scale)
         self.first_button.clicked.connect(self.capture_first)
         self.second_button.clicked.connect(self.capture_second)
         self.reset_button.clicked.connect(self.reset_weighing)
@@ -170,7 +175,10 @@ class MineralScaleWindow(QMainWindow):
         weigh_layout.addWidget(self.first_label, 2, 1)
         weigh_layout.addWidget(QLabel("وزن دوم:"), 2, 2)
         weigh_layout.addWidget(self.second_label, 2, 3)
-        weigh_layout.addWidget(self.reset_button, 3, 0, 1, 4)
+        weigh_layout.addWidget(QLabel("پورت سریال:"), 3, 0)
+        weigh_layout.addWidget(self.port_combo, 3, 1)
+        weigh_layout.addWidget(self.connect_scale_button, 3, 2)
+        weigh_layout.addWidget(self.reset_button, 4, 0, 1, 4)
         root.addWidget(weigh_box)
 
         goods_box = QGroupBox("مشخصات کالا و محاسبه مبلغ")
@@ -292,11 +300,26 @@ class MineralScaleWindow(QMainWindow):
         reload_btn.clicked.connect(self.refresh_reports)
         layout.addWidget(reload_btn)
 
-    def start_scale(self):
-        port = get_setting("scale_port", "COM1")
+    def refresh_ports(self):
+        self.port_combo.clear()
+        ports = ScaleReader().list_ports()
+        for item in ports:
+            self.port_combo.addItem("{} - {}".format(item["device"], item["description"]), item["device"])
+        if not ports:
+            self.port_combo.addItem("COM1 (ورود دستی)", "COM1")
+
+    def toggle_scale(self):
+        if hasattr(self, "scale_worker") and self.scale_worker.isRunning():
+            self.scale_worker.stop()
+            self.connect_scale_button.setText("اتصال به باسکول")
+            self.scale_status.setText("اتصال باسکول قطع شد")
+            return
+        port = self.port_combo.currentData() or "COM1"
         self.scale_worker = ScaleWorker(port=port)
         self.scale_worker.weight_changed.connect(self.set_live_weight)
         self.scale_worker.status_changed.connect(self.scale_status.setText)
+        self.scale_worker.finished.connect(lambda: self.connect_scale_button.setText("اتصال به باسکول"))
+        self.connect_scale_button.setText("قطع اتصال")
         self.scale_worker.start()
 
     def set_live_weight(self, weight):
