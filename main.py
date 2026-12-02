@@ -534,12 +534,12 @@ class MineralScaleWindow(QMainWindow):
         gross, tare, net = values
         weighing = {
             "first_weight_kg": self.first_weight,
-            "second_weight_kg": self.second_weight,
+            "second_weight_kg": self.second_weight if self.second_weight is not None else tare,
             "gross_weight_kg": gross,
             "tare_weight_kg": tare,
             "net_weight_kg": net,
             "first_weight_time": self.first_time,
-            "second_weight_time": self.second_time
+            "second_weight_time": self.second_time or datetime.now().isoformat(timespec="seconds")
         }
         product_for_sale = dict(product)
         selected_unit_price = float(self.unit_price.value())
@@ -724,6 +724,9 @@ class MineralScaleWindow(QMainWindow):
                 item = QListWidgetItem("{}  {}".format(record.get(key, ""), extra))
                 item.setData(Qt.UserRole, record)
                 listing.addItem(item)
+                current = target.currentData()
+                if current and current.get("id") == record.get("id"):
+                    listing.setCurrentItem(item)
             page_layout.addWidget(listing)
             tabs.addTab(page, title)
             widgets.append((listing, target))
@@ -831,7 +834,7 @@ class MineralScaleWindow(QMainWindow):
         self.report_table.setRowCount(len(rows))
         for r, row in enumerate(rows):
             try:
-                payload = json.loads(row.get("payload_json") or "{}")
+                payload = row.get("payload") or json.loads(row.get("payload_json") or "{}")
             except (TypeError, ValueError):
                 payload = {}
             customer = (payload.get("customer") or {}).get("name", "")
