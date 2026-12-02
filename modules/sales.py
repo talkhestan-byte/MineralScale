@@ -151,6 +151,8 @@ def build_sale_case(
         },
 
         "weighing": {
+            "first_weight_kg": float(weighing_result.get("first_weight_kg", gross)),
+            "second_weight_kg": float(weighing_result.get("second_weight_kg", tare)),
             "gross_weight_kg": float(gross),
             "tare_weight_kg": float(tare),
             "net_weight_kg": float(net),
