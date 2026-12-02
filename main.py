@@ -29,7 +29,7 @@ from modules.settings import init_settings, get_setting, set_setting
 from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
-from client.sync import run_sync_loop, get_server_url
+from client.sync import run_sync_loop, get_server_url, sync_master_data
 
 
 APP_TITLE = "MineralScale | فروش و مدیریت باسکول"
@@ -518,6 +518,7 @@ class MineralScaleWindow(QMainWindow):
             document.setHtml(html)
             document.print_(printer)
     def refresh_all(self):
+        sync_master_data()
         self.load_combos()
         for kind in ("customers", "drivers", "vehicles", "products"):
             self.refresh_master_table(kind)
