@@ -565,6 +565,142 @@ def get_customer_price(customer_id, product_id):
         connection.close()
 
 
+
+def export_master_records():
+    """خروجی اطلاعات پایه برای همگام‌سازی با سرور مرکزی."""
+    connection = get_connection()
+    try:
+        result = []
+        for kind, table in (
+            ("customers", "customers"),
+            ("drivers", "drivers"),
+            ("vehicles", "vehicles"),
+            ("products", "products")
+        ):
+            rows = connection.execute("SELECT * FROM {}".format(table)).fetchall()
+            for row in rows:
+                data = dict(row)
+                if kind == "customers":
+                    natural = "{}|{}".format(data.get("name", "").strip().casefold(),
+                                               data.get("phone", "").strip())
+                elif kind == "drivers":
+                    natural = "{}|{}".format(data.get("name", "").strip().casefold(),
+                                               data.get("phone", "").strip())
+                elif kind == "vehicles":
+                    natural = data.get("plate", "").strip().casefold()
+                else:
+                    natural = data.get("name", "").strip().casefold()
+                if natural.strip("|"):
+                    result.append({
+                        "record_type": kind,
+                        "natural_key": natural,
+                        "data": data
+                    })
+        return result
+    finally:
+        connection.close()
+
+
+def import_master_records(records):
+    """ادغام اطلاعات سرور با پایگاه محلی بدون انتقال شناسه‌های داخلی."""
+    connection = get_connection()
+    imported = 0
+    try:
+        for item in records or []:
+            kind = item.get("record_type")
+            data = item.get("data") or {}
+            if not isinstance(data, dict):
+                continue
+            if kind == "customers":
+                name = str(data.get("name") or "").strip()
+                phone = str(data.get("phone") or "").strip()
+                if not name:
+                    continue
+                row = connection.execute(
+                    "SELECT id FROM customers WHERE name=? AND phone=?",
+                    (name, phone)
+                ).fetchone()
+                values = (phone, data.get("national_id", ""), data.get("address", ""),
+                          str(data.get("credit_limit", "0")), int(data.get("is_active", 1)))
+                if row:
+                    connection.execute("""UPDATE customers SET phone=?, national_id=?, address=?,
+                        credit_limit=?, is_active=? WHERE id=?""", values + (row["id"],))
+                else:
+                    cur = connection.execute("""INSERT INTO customers
+                        (name, phone, national_id, address, credit_limit, is_active, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                        (name, phone, data.get("national_id", ""), data.get("address", ""),
+                         str(data.get("credit_limit", "0")), int(data.get("is_active", 1)), now()))
+                    connection.execute("UPDATE customers SET code=? WHERE id=?",
+                                       ("CUS-{:06d}".format(cur.lastrowid), cur.lastrowid))
+                imported += 1
+            elif kind == "drivers":
+                name = str(data.get("name") or "").strip()
+                phone = str(data.get("phone") or "").strip()
+                if not name:
+                    continue
+                row = connection.execute(
+                    "SELECT id FROM drivers WHERE name=? AND phone=?",
+                    (name, phone)
+                ).fetchone()
+                if row:
+                    connection.execute("""UPDATE drivers SET national_id=?, address=? WHERE id=?""",
+                                       (data.get("national_id", ""), data.get("address", ""), row["id"]))
+                else:
+                    connection.execute("""INSERT INTO drivers
+                        (name, phone, national_id, address, created_at)
+                        VALUES (?, ?, ?, ?, ?)""",
+                        (name, phone, data.get("national_id", ""), data.get("address", ""), now()))
+                imported += 1
+            elif kind == "vehicles":
+                plate = str(data.get("plate") or "").strip()
+                if not plate:
+                    continue
+                row = connection.execute("SELECT id FROM vehicles WHERE plate=?", (plate,)).fetchone()
+                tare = str(data.get("current_tare_weight", "0"))
+                if row:
+                    connection.execute("""UPDATE vehicles SET description=?, current_tare_weight=?,
+                        is_active=? WHERE id=?""",
+                        (data.get("description", ""), tare, int(data.get("is_active", 1)), row["id"]))
+                else:
+                    cur = connection.execute("""INSERT INTO vehicles
+                        (plate, description, current_tare_weight, is_active, created_at)
+                        VALUES (?, ?, ?, ?, ?)""",
+                        (plate, data.get("description", ""), tare,
+                         int(data.get("is_active", 1)), now()))
+                    connection.execute("""INSERT INTO vehicle_tare_history
+                        (vehicle_id, tare_weight, recorded_at, description)
+                        VALUES (?, ?, ?, ?)""",
+                        (cur.lastrowid, tare, now(), "دریافت از سرور مرکزی"))
+                imported += 1
+            elif kind == "products":
+                name = str(data.get("name") or "").strip()
+                if not name:
+                    continue
+                row = connection.execute("SELECT id FROM products WHERE name=?", (name,)).fetchone()
+                values = (data.get("description", ""), data.get("technical_details", ""),
+                          str(data.get("default_price", "0")), int(data.get("is_active", 1)))
+                if row:
+                    connection.execute("""UPDATE products SET description=?, technical_details=?,
+                        default_price=?, is_active=? WHERE id=?""", values + (row["id"],))
+                else:
+                    cur = connection.execute("""INSERT INTO products
+                        (name, description, technical_details, default_price, is_active, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?)""",
+                        (name, data.get("description", ""), data.get("technical_details", ""),
+                         str(data.get("default_price", "0")), int(data.get("is_active", 1)), now()))
+                    connection.execute("UPDATE products SET code=? WHERE id=?",
+                                       ("PRD-{:06d}".format(cur.lastrowid), cur.lastrowid))
+                imported += 1
+        connection.commit()
+        return imported
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 if __name__ == "__main__":
     init_master_data()
     print("Master data database initialized successfully.")
