@@ -1,0 +1,574 @@
+
+import sqlite3
+from pathlib import Path
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+
+
+DB_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "client"
+    / "data"
+    / "weighbridge_local.db"
+)
+
+
+def get_connection():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    connection = sqlite3.connect(str(DB_PATH))
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def now():
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def clean_text(value, field_name):
+    value = str(value or "").strip()
+
+    if not value:
+        raise ValueError("{} وارد نشده است.".format(field_name))
+
+    return value
+
+
+def positive_weight(value):
+    try:
+        weight = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValueError("وزن باید عدد معتبر باشد.")
+
+    if not weight.is_finite() or weight <= 0:
+        raise ValueError("وزن باید بیشتر از صفر باشد.")
+
+    return str(weight)
+
+
+def init_master_data():
+    connection = get_connection()
+
+    try:
+        connection.executescript("""
+        CREATE TABLE IF NOT EXISTS customers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT UNIQUE,
+            name TEXT NOT NULL,
+            phone TEXT,
+            national_id TEXT,
+            address TEXT,
+            credit_limit TEXT DEFAULT '0',
+            is_active INTEGER DEFAULT 1,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS drivers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            phone TEXT,
+            national_id TEXT,
+            address TEXT,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS vehicles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            plate TEXT NOT NULL UNIQUE,
+            description TEXT,
+            current_tare_weight TEXT NOT NULL,
+            is_active INTEGER DEFAULT 1,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS vehicle_tare_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            vehicle_id INTEGER NOT NULL,
+            tare_weight TEXT NOT NULL,
+            recorded_at TEXT NOT NULL,
+            description TEXT,
+            FOREIGN KEY(vehicle_id) REFERENCES vehicles(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT UNIQUE,
+            name TEXT NOT NULL,
+            description TEXT,
+            technical_details TEXT,
+            default_price TEXT DEFAULT '0',
+            is_active INTEGER DEFAULT 1,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS customer_prices (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            customer_id INTEGER NOT NULL,
+            product_id INTEGER NOT NULL,
+            custom_product_name TEXT,
+            unit_price TEXT NOT NULL,
+            is_active INTEGER DEFAULT 1,
+            created_at TEXT NOT NULL,
+            UNIQUE(customer_id, product_id),
+            FOREIGN KEY(customer_id) REFERENCES customers(id),
+            FOREIGN KEY(product_id) REFERENCES products(id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_customers_name
+        ON customers(name);
+
+        CREATE INDEX IF NOT EXISTS idx_drivers_name
+        ON drivers(name);
+
+        CREATE INDEX IF NOT EXISTS idx_vehicles_plate
+        ON vehicles(plate);
+
+        CREATE INDEX IF NOT EXISTS idx_products_name
+        ON products(name);
+
+        CREATE INDEX IF NOT EXISTS idx_tare_vehicle
+        ON vehicle_tare_history(vehicle_id);
+        """)
+
+        connection.commit()
+
+    finally:
+        connection.close()
+
+
+def add_customer(
+    name,
+    phone="",
+    national_id="",
+    address="",
+    credit_limit=0
+):
+    name = clean_text(name, "نام مشتری")
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute("""
+            INSERT INTO customers (
+                name, phone, national_id, address,
+                credit_limit, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            name,
+            str(phone or "").strip(),
+            str(national_id or "").strip(),
+            str(address or "").strip(),
+            str(credit_limit),
+            now()
+        ))
+
+        customer_id = cursor.lastrowid
+        code = "CUS-{:06d}".format(customer_id)
+
+        connection.execute(
+            "UPDATE customers SET code=? WHERE id=?",
+            (code, customer_id)
+        )
+
+        connection.commit()
+        return {
+            "success": True,
+            "id": customer_id,
+            "code": code
+        }
+
+    except sqlite3.IntegrityError as error:
+        connection.rollback()
+        raise ValueError("ثبت مشتری انجام نشد: {}".format(error))
+
+    finally:
+        connection.close()
+
+
+def update_customer(customer_id, **fields):
+    allowed = {
+        "name", "phone", "national_id",
+        "address", "credit_limit", "is_active"
+    }
+
+    changes = {
+        key: value
+        for key, value in fields.items()
+        if key in allowed
+    }
+
+    if not changes:
+        raise ValueError("اطلاعاتی برای ویرایش ارسال نشده است.")
+
+    if "name" in changes:
+        changes["name"] = clean_text(
+            changes["name"], "نام مشتری"
+        )
+
+    columns = ", ".join(
+        "{}=?".format(key) for key in changes
+    )
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute(
+            "UPDATE customers SET {} WHERE id=?".format(columns),
+            tuple(changes.values()) + (customer_id,)
+        )
+
+        connection.commit()
+
+        if cursor.rowcount == 0:
+            raise ValueError("مشتری پیدا نشد.")
+
+        return True
+
+    finally:
+        connection.close()
+
+
+def list_customers(search=""):
+    connection = get_connection()
+
+    try:
+        query = """
+            SELECT * FROM customers
+            WHERE name LIKE ? OR code LIKE ?
+            ORDER BY name
+        """
+
+        term = "%{}%".format(search)
+
+        rows = connection.execute(
+            query, (term, term)
+        ).fetchall()
+
+        return [dict(row) for row in rows]
+
+    finally:
+        connection.close()
+
+
+def add_driver(
+    name,
+    phone="",
+    national_id="",
+    address=""
+):
+    name = clean_text(name, "نام راننده")
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute("""
+            INSERT INTO drivers (
+                name, phone, national_id,
+                address, created_at
+            )
+            VALUES (?, ?, ?, ?, ?)
+        """, (
+            name,
+            str(phone or "").strip(),
+            str(national_id or "").strip(),
+            str(address or "").strip(),
+            now()
+        ))
+
+        connection.commit()
+
+        return {
+            "success": True,
+            "id": cursor.lastrowid
+        }
+
+    finally:
+        connection.close()
+
+
+def list_drivers(search=""):
+    connection = get_connection()
+
+    try:
+        term = "%{}%".format(search)
+
+        rows = connection.execute("""
+            SELECT * FROM drivers
+            WHERE name LIKE ? OR phone LIKE ?
+            ORDER BY name
+        """, (term, term)).fetchall()
+
+        return [dict(row) for row in rows]
+
+    finally:
+        connection.close()
+
+
+def add_vehicle(plate, tare_weight, description=""):
+    plate = clean_text(plate, "شماره پلاک")
+    tare = positive_weight(tare_weight)
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute("""
+            INSERT INTO vehicles (
+                plate, description,
+                current_tare_weight, created_at
+            )
+            VALUES (?, ?, ?, ?)
+        """, (
+            plate,
+            str(description or "").strip(),
+            tare,
+            now()
+        ))
+
+        vehicle_id = cursor.lastrowid
+
+        connection.execute("""
+            INSERT INTO vehicle_tare_history (
+                vehicle_id, tare_weight,
+                recorded_at, description
+            )
+            VALUES (?, ?, ?, ?)
+        """, (
+            vehicle_id,
+            tare,
+            now(),
+            "وزن اولیه خودرو"
+        ))
+
+        connection.commit()
+
+        return {
+            "success": True,
+            "id": vehicle_id
+        }
+
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        raise ValueError("این شماره پلاک قبلاً ثبت شده است.")
+
+    finally:
+        connection.close()
+
+
+def update_vehicle_tare(
+    vehicle_id,
+    new_tare_weight,
+    description=""
+):
+    tare = positive_weight(new_tare_weight)
+
+    connection = get_connection()
+
+    try:
+        vehicle = connection.execute(
+            "SELECT id FROM vehicles WHERE id=?",
+            (vehicle_id,)
+        ).fetchone()
+
+        if not vehicle:
+            raise ValueError("خودرو پیدا نشد.")
+
+        connection.execute("""
+            UPDATE vehicles
+            SET current_tare_weight=?
+            WHERE id=?
+        """, (tare, vehicle_id))
+
+        connection.execute("""
+            INSERT INTO vehicle_tare_history (
+                vehicle_id, tare_weight,
+                recorded_at, description
+            )
+            VALUES (?, ?, ?, ?)
+        """, (
+            vehicle_id,
+            tare,
+            now(),
+            str(description or "تغییر وزن خالی خودرو")
+        ))
+
+        connection.commit()
+        return True
+
+    finally:
+        connection.close()
+
+
+def list_vehicles(search=""):
+    connection = get_connection()
+
+    try:
+        term = "%{}%".format(search)
+
+        rows = connection.execute("""
+            SELECT * FROM vehicles
+            WHERE plate LIKE ?
+            ORDER BY plate
+        """, (term,)).fetchall()
+
+        return [dict(row) for row in rows]
+
+    finally:
+        connection.close()
+
+
+def get_vehicle_tare_history(vehicle_id):
+    connection = get_connection()
+
+    try:
+        rows = connection.execute("""
+            SELECT * FROM vehicle_tare_history
+            WHERE vehicle_id=?
+            ORDER BY id DESC
+        """, (vehicle_id,)).fetchall()
+
+        return [dict(row) for row in rows]
+
+    finally:
+        connection.close()
+
+
+def add_product(
+    name,
+    code=None,
+    description="",
+    technical_details="",
+    default_price=0
+):
+    name = clean_text(name, "نام محصول")
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute("""
+            INSERT INTO products (
+                code, name, description,
+                technical_details, default_price,
+                created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            code,
+            name,
+            str(description or "").strip(),
+            str(technical_details or "").strip(),
+            str(default_price),
+            now()
+        ))
+
+        product_id = cursor.lastrowid
+
+        if not code:
+            code = "PRD-{:06d}".format(product_id)
+
+            connection.execute(
+                "UPDATE products SET code=? WHERE id=?",
+                (code, product_id)
+            )
+
+        connection.commit()
+
+        return {
+            "success": True,
+            "id": product_id,
+            "code": code
+        }
+
+    except sqlite3.IntegrityError as error:
+        connection.rollback()
+        raise ValueError("کد محصول تکراری است: {}".format(error))
+
+    finally:
+        connection.close()
+
+
+def list_products(search=""):
+    connection = get_connection()
+
+    try:
+        term = "%{}%".format(search)
+
+        rows = connection.execute("""
+            SELECT * FROM products
+            WHERE name LIKE ? OR code LIKE ?
+            ORDER BY name
+        """, (term, term)).fetchall()
+
+        return [dict(row) for row in rows]
+
+    finally:
+        connection.close()
+
+
+def set_customer_price(
+    customer_id,
+    product_id,
+    unit_price,
+    is_active=True,
+    custom_product_name=""
+):
+    price = Decimal(str(unit_price))
+
+    if not price.is_finite() or price < 0:
+        raise ValueError("قیمت معتبر نیست.")
+
+    connection = get_connection()
+
+    try:
+        connection.execute("""
+            INSERT INTO customer_prices (
+                customer_id, product_id,
+                custom_product_name, unit_price,
+                is_active, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(customer_id, product_id)
+            DO UPDATE SET
+                custom_product_name=excluded.custom_product_name,
+                unit_price=excluded.unit_price,
+                is_active=excluded.is_active
+        """, (
+            customer_id,
+            product_id,
+            str(custom_product_name or "").strip(),
+            str(price),
+            1 if is_active else 0,
+            now()
+        ))
+
+        connection.commit()
+        return True
+
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        raise ValueError("مشتری یا محصول موردنظر پیدا نشد.")
+
+    finally:
+        connection.close()
+
+
+def get_customer_price(customer_id, product_id):
+    connection = get_connection()
+
+    try:
+        row = connection.execute("""
+            SELECT * FROM customer_prices
+            WHERE customer_id=? AND product_id=?
+        """, (customer_id, product_id)).fetchone()
+
+        return dict(row) if row else None
+
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    init_master_data()
+    print("Master data database initialized successfully.")
+    print("Database:", DB_PATH)
