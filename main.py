@@ -5,6 +5,8 @@ Python 3.8 / PyQt5
 """
 import sys
 import threading
+import requests
+import json
 from datetime import datetime
 
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
@@ -27,7 +29,7 @@ from modules.settings import init_settings, get_setting, set_setting
 from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
-from client.sync import run_sync_loop
+from client.sync import run_sync_loop, get_server_url
 
 
 APP_TITLE = "MineralScale | فروش و مدیریت باسکول"
@@ -290,7 +292,7 @@ class MineralScaleWindow(QMainWindow):
 
     def build_reports_tab(self):
         layout = QVBoxLayout(self.reports_tab)
-        title = QLabel("سوابق فاکتورهای ثبت‌شده در این رایانه")
+        title = QLabel("سوابق فاکتورهای ثبت‌شده در سرور مرکزی")
         title.setObjectName("pageTitle")
         layout.addWidget(title)
         self.report_table = QTableWidget()
@@ -598,29 +600,39 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.critical(self, "خطا", str(exc))
 
     def refresh_reports(self):
-        connection = get_connection()
+        rows = []
         try:
-            rows = connection.execute(
-                "SELECT case_number, created_at, payload_json FROM local_cases ORDER BY id DESC LIMIT 500"
-            ).fetchall()
-        finally:
-            connection.close()
+            response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=4)
+            response.raise_for_status()
+            result = response.json()
+            if result.get("success"):
+                rows = result.get("cases", [])
+        except Exception:
+            # در زمان قطع شبکه، سوابق محلی همین رایانه نمایش داده می‌شود.
+            connection = get_connection()
+            try:
+                rows = [dict(row) for row in connection.execute(
+                    "SELECT case_number, created_at, payload_json FROM local_cases ORDER BY id DESC LIMIT 500"
+                ).fetchall()]
+            finally:
+                connection.close()
         self.report_table.setRowCount(len(rows))
-        import json
         for r, row in enumerate(rows):
-            payload = json.loads(row["payload_json"])
+            try:
+                payload = json.loads(row.get("payload_json") or "{}")
+            except (TypeError, ValueError):
+                payload = {}
             customer = (payload.get("customer") or {}).get("name", "")
             vehicle = (payload.get("vehicle") or {}).get("plate", "")
             weighing = payload.get("weighing") or {}
             sale = payload.get("sale") or {}
             values = [
-                row["case_number"], row["created_at"], customer, vehicle,
-                weighing.get("net_weight_kg", ""),
-                "{:,.0f}".format(float(sale.get("total_amount", 0)))
+                row.get("case_number", ""), row.get("created_at", ""), customer, vehicle,
+                weighing.get("net_weight_kg", row.get("net_weight", "")),
+                "{:,.0f}".format(float(sale.get("total_amount", row.get("total_amount", 0))))
             ]
-            for c, value in enumerate(values):
-                self.report_table.setItem(r, c, QTableWidgetItem(str(value)))
-
+            for col, value in enumerate(values):
+                self.report_table.setItem(r, col, QTableWidgetItem(str(value)))
     def closeEvent(self, event):
         if hasattr(self, "scale_worker") and self.scale_worker.isRunning():
             self.scale_worker.stop()
