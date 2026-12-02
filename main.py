@@ -50,7 +50,7 @@ class ScaleWorker(QThread):
         try:
             self.reader = ScaleReader(port=self.port, baudrate=9600, timeout=1)
             self.reader.open()
-            self.status_changed.emit("اتصال باسکول برقرار است")
+            self.status_changed.emit("اتصال برقرار است؛ در انتظار دریافت وزن از باسکول...")
             while self.running:
                 value = self.reader.read_weight()
                 if value is not None:
