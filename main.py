@@ -9,7 +9,7 @@ import requests
 import json
 from datetime import datetime
 
-from PyQt5.QtCore import Qt, QThread, pyqtSignal
+from PyQt5.QtCore import Qt, QThread, QTimer, pyqtSignal
 from PyQt5.QtGui import QFont, QTextDocument
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog
 from PyQt5.QtWidgets import (
@@ -29,7 +29,7 @@ from modules.settings import init_settings, get_setting, set_setting
 from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
-from client.sync import run_sync_loop, get_server_url, sync_master_data
+from client.sync import run_sync_loop, get_server_url
 
 
 APP_TITLE = "MineralScale | فروش و مدیریت باسکول"
@@ -114,6 +114,9 @@ class MineralScaleWindow(QMainWindow):
         self.scale_status.setText('برای اتصال، پورت باسکول را انتخاب کنید')
         self.sync_thread = threading.Thread(target=run_sync_loop, daemon=True)
         self.sync_thread.start()
+        self.master_refresh_timer = QTimer(self)
+        self.master_refresh_timer.timeout.connect(self.refresh_master_views)
+        self.master_refresh_timer.start(15000)
 
     def build_invoice_tab(self):
         root = QVBoxLayout(self.invoice_tab)
@@ -518,11 +521,16 @@ class MineralScaleWindow(QMainWindow):
             document.setHtml(html)
             document.print_(printer)
     def refresh_all(self):
-        sync_master_data()
         self.load_combos()
         for kind in ("customers", "drivers", "vehicles", "products"):
             self.refresh_master_table(kind)
         self.refresh_reports()
+
+    def refresh_master_views(self):
+        """به‌روزرسانی نمای اطلاعات پایه پس از همگام‌سازی پس‌زمینه."""
+        self.load_combos()
+        for kind in ("customers", "drivers", "vehicles", "products"):
+            self.refresh_master_table(kind)
 
     def load_combos(self):
         datasets = [
