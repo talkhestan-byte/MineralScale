@@ -482,10 +482,10 @@ class MineralScaleWindow(QMainWindow):
         sale = case_data.get("sale", {})
         currency = sale.get("currency", "تومان")
         html = """<html><head><meta charset='utf-8'><style>
-        body { direction:rtl; font-family:Tahoma; font-size:10pt; }
-        h2 { text-align:center; color:#173b60; }
-        table { width:100%; border-collapse:collapse; margin-top:12px; }
-        td, th { border:1px solid #555; padding:7px; text-align:right; }
+        body {{ direction:rtl; font-family:Tahoma; font-size:10pt; }}
+        h2 {{ text-align:center; color:#173b60; }}
+        table {{ width:100%; border-collapse:collapse; margin-top:12px; }}
+        td, th {{ border:1px solid #555; padding:7px; text-align:right; }}
         </style></head><body>
         <h2>فاکتور فروش مصالح</h2>
         <p>شماره حواله: {}</p>
