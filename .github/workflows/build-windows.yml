@@ -48,6 +48,7 @@ jobs:
           Copy-Item configure_server.bat package/
           Copy-Item run_mineralscale.bat package/
           Copy-Item requirements.txt package/
+          Copy-Item README.md package/
           New-Item -ItemType Directory -Force -Path package/client | Out-Null
           Copy-Item client/configure_server.py package/client/
           Copy-Item client/database.py package/client/
