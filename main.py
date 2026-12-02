@@ -588,11 +588,17 @@ class MineralScaleWindow(QMainWindow):
 
     def vehicle_changed(self):
         vehicle = self.selected_record(self.vehicle_combo)
-        if vehicle:
-            self.tare_value.setText("وزن خالی از باسکول یا ورودی دستی")
+        vehicle_id = (vehicle or {}).get("id")
+        if vehicle and vehicle_id != getattr(self, "_last_vehicle_id", None):
+            self._last_vehicle_id = vehicle_id
+            self.manual_tare.blockSignals(True)
             self.manual_tare.setValue(0)
+            self.manual_tare.blockSignals(False)
+            self.manual_initial_weight.blockSignals(True)
             self.manual_initial_weight.setValue(0)
+            self.manual_initial_weight.blockSignals(False)
             self.second_label.setText("آماده دریافت وزن خالی")
+            self.tare_value.setText("وزن خالی از باسکول یا ورودی دستی")
 
     def save_invoice(self):
         customer = self.selected_record(self.customer_combo)
