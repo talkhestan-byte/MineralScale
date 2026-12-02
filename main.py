@@ -407,8 +407,10 @@ class MineralScaleWindow(QMainWindow):
         self.second_weight = None
         self.first_time = None
         self.second_time = None
+        vehicle = self.selected_record(self.vehicle_combo)
+        default_tare = int(float((vehicle or {}).get("current_tare_weight") or 0))
         self.manual_tare.blockSignals(True)
-        self.manual_tare.setValue(0)
+        self.manual_tare.setValue(default_tare)
         self.manual_tare.blockSignals(False)
         self.first_label.setText("ثبت نشده")
         self.second_label.setText("ثبت نشده")
