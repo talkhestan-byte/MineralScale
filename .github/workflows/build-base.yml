@@ -35,15 +35,11 @@ jobs:
           python -m pip install --upgrade "pip<25"
           python -m pip install --target runtime/Lib/site-packages -r requirements.txt
           $pth = Get-Content runtime/python38._pth
-          $pth = $pth | Where-Object { $_ -ne '#import site' }
-          $pth += 'Lib\site-packages'
+          $pth = $pth | Where-Object { $_ -ne '#import site' -and $_ -ne 'import site' }
+          if ($pth -notcontains '.') { $pth += '.' }
+          if ($pth -notcontains 'Lib\site-packages') { $pth += 'Lib\site-packages' }
           $pth += 'import site'
           Set-Content -Path runtime/python38._pth -Value $pth -Encoding ASCII
-      - name: Smoke-test embedded runtime and imports
-        shell: pwsh
-        run: |
-          runtime/python.exe -c "from PyQt5 import QtCore; import requests, serial, flask, waitress; print(QtCore.PYQT_VERSION_STR, 'Embedded runtime imports OK')"
-          python -m compileall -q main.py client modules server
       - name: Assemble one-time base package
         shell: pwsh
         run: |
@@ -54,7 +50,7 @@ jobs:
             New-Item -ItemType Directory -Force "package/$folder" | Out-Null
             $sourceRoot = (Resolve-Path $folder).Path
             Get-ChildItem $folder -Filter *.py -File -Recurse | ForEach-Object {
-              $relative = $_.FullName.Substring($sourceRoot.Length).TrimStart('\\')
+              $relative = $_.FullName.Substring($sourceRoot.Length).TrimStart('\')
               $destination = Join-Path "package/$folder" $relative
               New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
               Copy-Item $_.FullName $destination
@@ -62,6 +58,16 @@ jobs:
           }
           Copy-Item run_mineralscale.bat,run_accounting.bat,run_central_server.bat,configure_server.bat,update.bat,updater.py,README.md package/
           Set-Content package/VERSION.txt "${{ github.sha }}" -Encoding ASCII
+      - name: Verify packaged application imports
+        shell: pwsh
+        run: |
+          Copy-Item main.py package/main.py
+          Push-Location package
+          try {
+            .\runtime\python.exe -c "import sys; print(sys.path); import modules.master_data; import client; import server; print('Application modules OK')"
+          } finally {
+            Pop-Location
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: MineralScale-Base-Installer
