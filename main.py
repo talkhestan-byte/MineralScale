@@ -27,7 +27,7 @@ from modules.master_data import (
     init_master_data, add_customer, list_customers,
     add_driver, list_drivers, add_vehicle, list_vehicles,
     update_vehicle, deactivate_vehicle,
-    add_product, list_products,
+    add_product, list_products, update_product,
     set_customer_price, get_customer_price, update_customer
 )
 from modules.settings import init_settings, get_setting, set_setting
@@ -423,6 +423,12 @@ class MineralScaleWindow(QMainWindow):
             prices_btn.clicked.connect(self.edit_customer_prices_for_selected_customer)
             buttons.addWidget(prices_btn)
 
+        if kind == "products":
+            edit_product_btn = QPushButton("ویرایش مصالح انتخاب‌شده")
+            edit_product_btn.clicked.connect(self.edit_selected_product)
+            table.cellDoubleClicked.connect(lambda row, col: self.edit_selected_product())
+            buttons.addWidget(edit_product_btn)
+
         if kind == "vehicles":
             edit_btn = QPushButton("ویرایش خودروی انتخاب‌شده")
             edit_btn.clicked.connect(self.edit_selected_vehicle)
@@ -812,6 +818,7 @@ class MineralScaleWindow(QMainWindow):
                 if row.get("plate"):
                     label = row["plate"]
                 combo.addItem(label, row)
+            combo.setCurrentIndex(-1)
             if old:
                 for index in range(combo.count()):
                     data = combo.itemData(index)
@@ -983,6 +990,18 @@ class MineralScaleWindow(QMainWindow):
             )
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ثبت اعتبار", str(exc))
+
+    def edit_selected_product(self):
+        table = self.products_table
+        row = table.currentRow()
+        if row < 0 or not table.item(row, 0):
+            QMessageBox.information(self, "ویرایش مصالح", "ابتدا یک مصالح را انتخاب کنید.")
+            return
+        product_id = int(table.item(row, 0).text())
+        product = next((item for item in list_products()
+                        if int(item.get("id", 0)) == product_id), None)
+        if product:
+            self.open_product_editor(product)
 
     def open_product_editor(self, product=None):
         dialog = QDialog(self)
