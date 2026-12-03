@@ -48,6 +48,7 @@ jobs:
           Copy-Item run_central_server.bat package/
           Copy-Item configure_server.bat package/
           Copy-Item run_mineralscale.bat package/
+          Copy-Item run_accounting.bat package/
           Copy-Item README.md package/
           Copy-Item dist/MineralScale.exe package/
           Copy-Item dist/server/MineralScaleServer.exe package/
