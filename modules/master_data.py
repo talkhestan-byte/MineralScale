@@ -75,6 +75,8 @@ def init_master_data():
             plate TEXT NOT NULL UNIQUE,
             description TEXT,
             current_tare_weight TEXT NOT NULL,
+            driver_name TEXT DEFAULT '',
+            driver_phone TEXT DEFAULT '',
             is_active INTEGER DEFAULT 1,
             created_at TEXT NOT NULL
         );
@@ -128,6 +130,13 @@ def init_master_data():
         ON vehicle_tare_history(vehicle_id);
         """)
 
+        vehicle_columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(vehicles)").fetchall()
+        }
+        if "driver_name" not in vehicle_columns:
+            connection.execute("ALTER TABLE vehicles ADD COLUMN driver_name TEXT DEFAULT ''")
+        if "driver_phone" not in vehicle_columns:
+            connection.execute("ALTER TABLE vehicles ADD COLUMN driver_phone TEXT DEFAULT ''")
         connection.commit()
 
     finally:
@@ -302,23 +311,27 @@ def list_drivers(search=""):
         connection.close()
 
 
-def add_vehicle(plate, tare_weight, description=""):
+def add_vehicle(plate, tare_weight, description="", driver_name="", driver_phone=""):
     plate = clean_text(plate, "شماره پلاک")
     tare = positive_weight(tare_weight)
+    driver_name = str(driver_name or "").strip()
+    driver_phone = str(driver_phone or "").strip()
 
     connection = get_connection()
 
     try:
         cursor = connection.execute("""
             INSERT INTO vehicles (
-                plate, description,
-                current_tare_weight, created_at
+                plate, description, current_tare_weight,
+                driver_name, driver_phone, created_at
             )
-            VALUES (?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?)
         """, (
             plate,
             str(description or "").strip(),
             tare,
+            driver_name,
+            driver_phone,
             now()
         ))
 
@@ -396,13 +409,15 @@ def update_vehicle_tare(
         connection.close()
 
 
-def update_vehicle(vehicle_id, plate, tare_weight, description=""):
+def update_vehicle(vehicle_id, plate, tare_weight, description="", driver_name=None, driver_phone=None):
     plate = clean_text(plate, "شماره پلاک")
     tare = positive_weight(tare_weight)
+    driver_name = str(driver_name or "").strip()
+    driver_phone = str(driver_phone or "").strip()
     connection = get_connection()
     try:
         current = connection.execute(
-            "SELECT plate, current_tare_weight FROM vehicles WHERE id=? AND is_active=1",
+            "SELECT plate, current_tare_weight, driver_name, driver_phone FROM vehicles WHERE id=? AND is_active=1",
             (vehicle_id,)
         ).fetchone()
         if not current:
@@ -411,9 +426,11 @@ def update_vehicle(vehicle_id, plate, tare_weight, description=""):
         old_tare = str(current["current_tare_weight"])
         connection.execute("""
             UPDATE vehicles
-            SET plate=?, description=?, current_tare_weight=?
+            SET plate=?, description=?, current_tare_weight=?,
+                driver_name=?, driver_phone=?
             WHERE id=?
-        """, (plate, str(description or "").strip(), tare, vehicle_id))
+        """, (plate, str(description or "").strip(), tare,
+              driver_name, driver_phone, vehicle_id))
 
         if str(tare) != old_tare:
             connection.execute("""
@@ -758,13 +775,17 @@ def import_master_records(records):
                 tare = str(data.get("current_tare_weight", "0"))
                 if row:
                     connection.execute("""UPDATE vehicles SET description=?, current_tare_weight=?,
-                        is_active=? WHERE id=?""",
-                        (data.get("description", ""), tare, int(data.get("is_active", 1)), row["id"]))
+                        driver_name=?, driver_phone=?, is_active=? WHERE id=?""",
+                        (data.get("description", ""), tare,
+                         str(data.get("driver_name") or ""), str(data.get("driver_phone") or ""),
+                         int(data.get("is_active", 1)), row["id"]))
                 else:
                     cur = connection.execute("""INSERT INTO vehicles
-                        (plate, description, current_tare_weight, is_active, created_at)
-                        VALUES (?, ?, ?, ?, ?)""",
+                        (plate, description, current_tare_weight, driver_name,
+                         driver_phone, is_active, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)""",
                         (plate, data.get("description", ""), tare,
+                         str(data.get("driver_name") or ""), str(data.get("driver_phone") or ""),
                          int(data.get("is_active", 1)), now()))
                     connection.execute("""INSERT INTO vehicle_tare_history
                         (vehicle_id, tare_weight, recorded_at, description)
