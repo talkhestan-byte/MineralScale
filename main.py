@@ -175,7 +175,6 @@ class MineralScaleWindow(QMainWindow):
         self.refresh_all()
         if self.is_scale_station:
             self.start_scale_connection()
-        else:
         self.sync_thread = threading.Thread(target=run_sync_loop, daemon=True)
         self.sync_thread.start()
         self.master_refresh_timer = QTimer(self)
@@ -1284,7 +1283,7 @@ class MineralScaleWindow(QMainWindow):
             tare_timer.start(250)
             read_initial_vehicle_tare()
         elif not vehicle:
-            scale_hint.setText("اتصال باسکول فعال نیست؛ وزن خالی را دستی وارد کنید.")
+            scale_hint.setText("وزن خالی را وارد کنید؛ در صورت وجود وزن معتبر روی باسکول، مقدار به‌صورت خودکار دریافت می‌شود.")
 
         buttons = QHBoxLayout()
         save_btn = QPushButton("ذخیره")
