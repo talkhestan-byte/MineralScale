@@ -44,6 +44,19 @@ def get_server_url():
         connection.close()
 
 
+def is_sync_enabled():
+    """همگام‌سازی شبکه فقط پس از پیکربندی صریح رایانه حسابداری فعال می‌شود."""
+    connection = get_connection()
+    try:
+        row = connection.execute(
+            "SELECT setting_value FROM client_settings WHERE setting_key=?",
+            ("sync_enabled",)
+        ).fetchone()
+        return bool(row and str(row["setting_value"]).strip() == "1")
+    finally:
+        connection.close()
+
+
 def check_server():
     """
     بررسی ارتباط با سرور مرکزی
@@ -223,6 +236,12 @@ def run_sync_loop(interval=15):
     logging.info("Synchronization service started.")
 
     while True:
+
+        # حالت پیش‌فرض تک‌کیسه/آفلاین است؛ تا زمانی که کاربر آدرس
+        # رایانه حسابداری را با configure_server ثبت نکرده، هیچ درخواست شبکه‌ای نزن.
+        if not is_sync_enabled():
+            time.sleep(interval)
+            continue
 
         try:
             master_result = sync_master_data()
