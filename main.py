@@ -630,11 +630,10 @@ class MineralScaleWindow(QMainWindow):
             saved_tare = int(float(vehicle.get("current_tare_weight") or 0))
             self.manual_tare.setValue(saved_tare)
             self.gross_weight_input.setValue(0)
-            self.gross_weight_input.setReadOnly(False)
+            self.gross_weight_input.setReadOnly(True)
             self.driver_name_input.setText(str(vehicle.get("driver_name") or ""))
             self.driver_phone_input.setText(str(vehicle.get("driver_phone") or ""))
             self.tare_value.setText("{:,} kg".format(saved_tare) if saved_tare else "—")
-            if saved_tare:
 
     def save_invoice(self):
         customer = self.selected_record(self.customer_combo)
