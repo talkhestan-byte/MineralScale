@@ -47,6 +47,15 @@ def save_server_url(url):
             """,
             (url,)
         )
+        # فقط با اجرای ابزار پیکربندی، همگام‌سازی دو رایانه فعال می‌شود.
+        connection.execute(
+            """
+            INSERT INTO client_settings(setting_key, setting_value)
+            VALUES('sync_enabled', '1')
+            ON CONFLICT(setting_key)
+            DO UPDATE SET setting_value='1'
+            """
+        )
         connection.commit()
     finally:
         connection.close()
