@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "requirements.txt"
+      - "configure_server.bat"
       - ".github/workflows/build-base.yml"
 jobs:
   build-base:
