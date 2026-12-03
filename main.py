@@ -34,7 +34,7 @@ from modules.settings import init_settings, get_setting, set_setting
 from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
-from client.sync import run_sync_loop, get_server_url
+from client.sync import run_sync_loop, get_server_url, is_sync_enabled
 
 
 APP_TITLE = "MineralScale | فروش و مدیریت باسکول"
@@ -935,13 +935,14 @@ class MineralScaleWindow(QMainWindow):
         finally:
             connection.close()
         cases = []
-        try:
-            response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=3)
-            response.raise_for_status()
-            remote = response.json().get("cases", [])
-            cases.extend(remote)
-        except Exception:
-            pass
+        if is_sync_enabled():
+            try:
+                response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=1)
+                response.raise_for_status()
+                remote = response.json().get("cases", [])
+                cases.extend(remote)
+            except Exception:
+                pass
         known = set()
         for row in rows:
             cases.append(dict(row))
@@ -1284,7 +1285,8 @@ class MineralScaleWindow(QMainWindow):
             "وزن خالی از باسکول به‌صورت خودکار خوانده می‌شود؛ "
             "در صورت نیاز می‌توانید آن را دستی تغییر دهید."
             if not vehicle else
-            "وزن ذخیره‌شده ثابت می‌ماند و فقط با ویرایش دستی تغییر می‌کند."
+            "اگر وزن معتبر روی باسکول باشد، در این فرم نمایش داده می‌شود؛ "
+            "در غیر این صورت وزن ذخیره‌شده باقی می‌ماند و قابل ویرایش دستی است."
         )
         scale_hint.setWordWrap(True)
         form.addRow("شماره پلاک:", plate_input)
@@ -1295,7 +1297,7 @@ class MineralScaleWindow(QMainWindow):
 
         # فقط برای خودروی جدید، اولین وزن معتبر باسکول به‌صورت خودکار
         # در فیلد قرار می‌گیرد. پس از آن مقدار دیگر خودکار بازنویسی نمی‌شود.
-        auto_tare_state = {"captured": bool(vehicle), "manual": False, "setting": False}
+        auto_tare_state = {"captured": False, "manual": False, "setting": False}
         def mark_tare_manual(value):
             if not auto_tare_state["setting"]:
                 auto_tare_state["manual"] = True
@@ -1319,11 +1321,11 @@ class MineralScaleWindow(QMainWindow):
                     "وزن خالی {:,} کیلوگرم از باسکول خوانده شد؛ "
                     "برای اصلاح، مقدار را دستی تغییر دهید.".format(live_weight)
                 )
-        if not vehicle and self.is_scale_station:
+        if self.is_scale_station:
             tare_timer.timeout.connect(read_initial_vehicle_tare)
             tare_timer.start(250)
             read_initial_vehicle_tare()
-        elif not self.is_scale_station and not vehicle:
+        elif not vehicle:
             scale_hint.setText("اتصال باسکول فعال نیست؛ وزن خالی را دستی وارد کنید.")
 
         buttons = QHBoxLayout()
@@ -1668,14 +1670,15 @@ class MineralScaleWindow(QMainWindow):
 
     def refresh_reports(self):
         rows = []
-        try:
-            response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=4)
-            response.raise_for_status()
-            result = response.json()
-            if result.get("success"):
-                rows = result.get("cases", [])
-        except Exception:
-            rows = []
+        if is_sync_enabled():
+            try:
+                response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=1)
+                response.raise_for_status()
+                result = response.json()
+                if result.get("success"):
+                    rows = result.get("cases", [])
+            except Exception:
+                rows = []
 
         # پرونده‌های محلیِ هنوز همگام‌نشده نیز در گزارش‌ها باقی بمانند.
         connection = get_connection()
