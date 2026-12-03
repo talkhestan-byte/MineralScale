@@ -392,10 +392,10 @@ class MineralScaleWindow(QMainWindow):
         layout.addWidget(title)
         table = QTableWidget()
         if kind == "customers":
-            table.setColumnCount(6)
+            table.setColumnCount(7)
             table.setHorizontalHeaderLabels([
                 "شناسه", "نام مشتری", "تلفن", "کد مشتری",
-                "سقف اعتبار (تومان)", "مصرف اعتبار (تومان)"
+                "سقف اعتبار (تومان)", "مصرف اعتبار (تومان)", "قیمت اختصاصی"
             ])
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
             table.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -1046,8 +1046,13 @@ class MineralScaleWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ذخیره مصالح", str(exc))
 
-    def edit_customer_prices_for_selected_customer(self):
-        customer = self.selected_record(self.customer_combo)
+    def edit_customer_prices_for_selected_customer(self, customer_id=None):
+        customer = None
+        if customer_id is not None:
+            customer = next((item for item in list_customers()
+                             if int(item.get("id", 0)) == int(customer_id)), None)
+        if not customer:
+            customer = self.selected_record(self.customer_combo)
         if not customer and hasattr(self, "customers_table"):
             row = self.customers_table.currentRow()
             if row >= 0 and self.customers_table.item(row, 0):
@@ -1131,6 +1136,41 @@ class MineralScaleWindow(QMainWindow):
                 values = [item.get("id"), item.get("plate"), item.get("current_tare_weight"), item.get("description")]
             for c, value in enumerate(values):
                 table.setItem(r, c, QTableWidgetItem(str(value or "")))
+            if kind == "customers":
+                private_toggle = QCheckBox()
+                private_toggle.setChecked(self.customer_has_private_prices(item.get("id")))
+                private_toggle.clicked.connect(
+                    lambda checked, cid=item.get("id"): self.toggle_customer_private_prices(cid, checked)
+                )
+                table.setCellWidget(r, 6, private_toggle)
+
+    def customer_has_private_prices(self, customer_id):
+        connection = get_connection()
+        try:
+            row = connection.execute(
+                "SELECT 1 FROM customer_prices WHERE customer_id=? AND is_active=1 LIMIT 1",
+                (customer_id,)
+            ).fetchone()
+            return bool(row)
+        finally:
+            connection.close()
+
+    def toggle_customer_private_prices(self, customer_id, enabled):
+        if enabled:
+            self.edit_customer_prices_for_selected_customer(customer_id)
+            self.refresh_master_table("customers")
+            return
+        connection = get_connection()
+        try:
+            connection.execute(
+                "UPDATE customer_prices SET is_active=0 WHERE customer_id=?",
+                (customer_id,)
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        self.refresh_master_table("customers")
+        self.product_changed()
 
     def add_master_item(self, kind):
         try:
