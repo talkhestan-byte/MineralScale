@@ -1,0 +1,39 @@
+name: Publish small incremental update
+on:
+  push:
+    branches: [main]
+    paths:
+      - "main.py"
+      - "client/**"
+      - "modules/**"
+      - "server/**"
+      - "templates/**"
+      - ".github/workflows/publish-update.yml"
+permissions:
+  contents: write
+jobs:
+  publish-update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble source-only update
+        run: |
+          mkdir -p update/client update/modules update/server update/templates
+          cp main.py update/
+          cp client/*.py update/client/
+          cp modules/*.py update/modules/
+          cp server/*.py update/server/
+          cp templates/*.py update/templates/
+          printf '%s\n' "$GITHUB_SHA" > update/VERSION.txt
+          cd update
+          zip -r ../MineralScale-Update.zip .
+      - name: Publish latest update asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-update
+          name: Latest incremental update
+          target_commitish: main
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: MineralScale-Update.zip
