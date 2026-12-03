@@ -223,7 +223,6 @@ class MineralScaleWindow(QMainWindow):
         self.customer_code_input.setPlaceholderText("کد مشتری")
         self.customer_code_input.setMaximumWidth(175)
         self.customer_code_input.editingFinished.connect(self.lookup_customer_by_code)
-        self.customer_code_input.returnPressed.connect(self.lookup_customer_by_code)
         self.master_selection_label = QLabel("ابتدا مشتری را در بخش مشتریان ثبت و کد آن را وارد کنید.")
         self.master_selection_label.setWordWrap(True)
 
