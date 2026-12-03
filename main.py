@@ -1740,9 +1740,9 @@ class MineralScaleWindow(QMainWindow):
             payload = row.get("payload") or json.loads(row.get("payload_json") or "{}")
         except (TypeError, ValueError):
             payload = {}
-        if not payload and row.get("case_uuid"):
+        if not payload and row.get("case_uuid") and is_sync_enabled():
             try:
-                response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=4)
+                response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=1)
                 response.raise_for_status()
                 for item in response.json().get("cases", []):
                     if item.get("case_uuid") == row.get("case_uuid") or item.get("case_number") == row.get("case_number"):
