@@ -42,10 +42,16 @@ jobs:
           New-Item -ItemType Directory -Force package | Out-Null
           Copy-Item runtime package/runtime -Recurse
           Copy-Item main.py package/
-          Copy-Item client package/client -Recurse
-          Copy-Item modules package/modules -Recurse
-          Copy-Item server package/server -Recurse
-          Copy-Item templates package/templates -Recurse
+          foreach ($folder in @('client','modules','server','templates')) {
+            New-Item -ItemType Directory -Force "package/$folder" | Out-Null
+            $sourceRoot = (Resolve-Path $folder).Path
+            Get-ChildItem $folder -Filter *.py -File -Recurse | ForEach-Object {
+              $relative = $_.FullName.Substring($sourceRoot.Length).TrimStart('\\')
+              $destination = Join-Path "package/$folder" $relative
+              New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
+              Copy-Item $_.FullName $destination
+            }
+          }
           Copy-Item run_mineralscale.bat,run_accounting.bat,run_central_server.bat,configure_server.bat,update.bat,README.md package/
           Set-Content package/VERSION.txt "${{ github.sha }}" -Encoding ASCII
           Compress-Archive -Path package/* -DestinationPath MineralScale-Base.zip -Force
