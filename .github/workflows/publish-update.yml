@@ -9,6 +9,9 @@ on:
       - "server/**"
       - "templates/**"
       - ".github/workflows/publish-update.yml"
+concurrency:
+  group: mineralscale-latest-update
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
