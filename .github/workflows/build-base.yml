@@ -7,6 +7,9 @@ on:
       - "requirements.txt"
       - "configure_server.bat"
       - ".github/workflows/build-base.yml"
+concurrency:
+  group: mineralscale-base-package
+  cancel-in-progress: true
 jobs:
   build-base:
     runs-on: windows-2022
