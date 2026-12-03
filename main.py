@@ -141,6 +141,7 @@ class MineralScaleWindow(QMainWindow):
         self.setMinimumSize(900, 600)
 
         self.current_weight = 0
+        self.last_scale_weight_at = None
         self.first_weight = None
         self.second_weight = None
         self.first_time = None
@@ -404,6 +405,12 @@ class MineralScaleWindow(QMainWindow):
         elif kind == "products":
             table.setColumnCount(4)
             table.setHorizontalHeaderLabels(["شناسه", "نام مصالح", "قیمت عمومی هر تن (تومان)", "مشخصات فنی"])
+        elif kind == "vehicles":
+            table.setColumnCount(6)
+            table.setHorizontalHeaderLabels([
+                "شناسه", "شماره پلاک", "نام راننده", "موبایل راننده",
+                "وزن خالی (kg)", "نوع خودرو"
+            ])
         else:
             table.setColumnCount(4)
             table.setHorizontalHeaderLabels(["شناسه", "عنوان / نام", "مشخصه", "نوع خودرو"])
@@ -493,6 +500,7 @@ class MineralScaleWindow(QMainWindow):
 
     def set_live_weight(self, weight):
         self.current_weight = int(weight)
+        self.last_scale_weight_at = datetime.now()
         self.weight_display.setText("{:,} kg".format(weight))
         if int(weight) > 0:
             if self.manual_tare.value() == 0:
@@ -608,10 +616,15 @@ class MineralScaleWindow(QMainWindow):
         vehicle_id = (vehicle or {}).get("id")
         if vehicle and vehicle_id != getattr(self, "_last_vehicle_id", None):
             self._last_vehicle_id = vehicle_id
-            self.manual_tare.setValue(0)
+            saved_tare = int(float(vehicle.get("current_tare_weight") or 0))
+            self.manual_tare.setValue(saved_tare)
             self.gross_weight_input.setValue(0)
             self.gross_weight_input.setReadOnly(False)
-            self.tare_value.setText("—")
+            self.driver_name_input.setText(str(vehicle.get("driver_name") or ""))
+            self.driver_phone_input.setText(str(vehicle.get("driver_phone") or ""))
+            self.tare_value.setText("{:,} kg".format(saved_tare) if saved_tare else "—")
+            if saved_tare:
+                self.scale_status.setText("وزن خالی ثبت‌شده خودرو بارگذاری شد؛ در صورت نیاز قابل اصلاح است.")
 
     def save_invoice(self):
         customer = self.selected_record(self.customer_combo)
@@ -1155,7 +1168,10 @@ class MineralScaleWindow(QMainWindow):
                     int(status["used"])
                 ]
             elif kind == "vehicles":
-                values = [item.get("id"), item.get("plate"), item.get("current_tare_weight"), item.get("description")]
+                values = [
+                    item.get("id"), item.get("plate"), item.get("driver_name"),
+                    item.get("driver_phone"), item.get("current_tare_weight"), item.get("description")
+                ]
             elif kind == "products":
                 values = [item.get("id"), item.get("name"),
                           int(float(item.get("default_price") or 0)),
@@ -1235,7 +1251,7 @@ class MineralScaleWindow(QMainWindow):
         dialog = QDialog(self)
         dialog.setWindowTitle("ویرایش خودرو" if vehicle else "ثبت خودروی جدید")
         dialog.setModal(True)
-        dialog.resize(470, 260)
+        dialog.resize(520, 390)
         form = QFormLayout(dialog)
 
         plate_input = PlateInput((vehicle or {}).get("plate", ""))
@@ -1257,9 +1273,44 @@ class MineralScaleWindow(QMainWindow):
                 index = type_input.count() - 1
             type_input.setCurrentIndex(index)
 
+        driver_name_input = QLineEdit(str((vehicle or {}).get("driver_name") or ""))
+        driver_name_input.setPlaceholderText("نام راننده")
+        driver_phone_input = QLineEdit(str((vehicle or {}).get("driver_phone") or ""))
+        driver_phone_input.setPlaceholderText("شماره موبایل راننده")
+        tare_row = QHBoxLayout()
+        tare_row.addWidget(tare_input)
+        read_scale_btn = QPushButton("دریافت وزن فعلی از باسکول")
+        scale_hint = QLabel("اگر وزن زنده دریافت نشود، وزن خالی را دستی وارد کنید.")
+        scale_hint.setWordWrap(True)
+        tare_row.addWidget(read_scale_btn)
         form.addRow("شماره پلاک:", plate_input)
-        form.addRow("وزن خالی پیش‌فرض:", tare_input)
+        form.addRow("نام راننده:", driver_name_input)
+        form.addRow("شماره موبایل:", driver_phone_input)
+        form.addRow("وزن خالی:", tare_row)
+        form.addRow("", scale_hint)
         form.addRow("نوع خودرو:", type_input)
+
+        if not self.is_scale_station:
+            read_scale_btn.setEnabled(False)
+            scale_hint.setText("دریافت مستقیم وزن فقط روی رایانه باسکول فعال است.")
+
+        def capture_vehicle_tare():
+            stamp = getattr(self, "last_scale_weight_at", None)
+            age = (datetime.now() - stamp).total_seconds() if stamp else 999
+            live_weight = int(getattr(self, "current_weight", 0) or 0)
+            if self.is_scale_station and live_weight > 0 and age <= 3:
+                tare_input.setValue(live_weight)
+                scale_hint.setText("وزن {:,} کیلوگرم از باسکول دریافت شد.".format(live_weight))
+                return
+            scale_hint.setText("وزن زنده دریافت نشد؛ وزن خالی را دستی وارد کنید.")
+            manual_value, accepted = QInputDialog.getInt(
+                dialog, "ورود دستی وزن خالی",
+                "وزن خالی خودرو (کیلوگرم):", tare_input.value(), 1, 1000000, 100
+            )
+            if accepted:
+                tare_input.setValue(manual_value)
+
+        read_scale_btn.clicked.connect(capture_vehicle_tare)
 
         buttons = QHBoxLayout()
         save_btn = QPushButton("ذخیره")
@@ -1278,9 +1329,15 @@ class MineralScaleWindow(QMainWindow):
             return
         try:
             if vehicle:
-                update_vehicle(int(vehicle["id"]), plate, tare_input.value(), type_input.currentText())
+                update_vehicle(
+                    int(vehicle["id"]), plate, tare_input.value(),
+                    type_input.currentText(), driver_name_input.text(), driver_phone_input.text()
+                )
             else:
-                add_vehicle(plate, tare_input.value(), type_input.currentText())
+                add_vehicle(
+                    plate, tare_input.value(), type_input.currentText(),
+                    driver_name_input.text(), driver_phone_input.text()
+                )
             self.refresh_all()
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ذخیره خودرو", str(exc))
