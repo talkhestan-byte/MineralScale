@@ -399,9 +399,12 @@ class MineralScaleWindow(QMainWindow):
             ])
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
             table.setSelectionMode(QAbstractItemView.SingleSelection)
+        elif kind == "products":
+            table.setColumnCount(4)
+            table.setHorizontalHeaderLabels(["شناسه", "نام مصالح", "قیمت عمومی هر تن (تومان)", "مشخصات فنی"])
         else:
             table.setColumnCount(4)
-            table.setHorizontalHeaderLabels(["شناسه", "عنوان / نام", "مشخصه", "اطلاعات تکمیلی"])
+            table.setHorizontalHeaderLabels(["شناسه", "عنوان / نام", "مشخصه", "نوع خودرو"])
         table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         table.setEditTriggers(QTableWidget.NoEditTriggers)
         layout.addWidget(table)
@@ -416,6 +419,9 @@ class MineralScaleWindow(QMainWindow):
             credit_btn.clicked.connect(self.open_customer_credit_editor)
             table.cellDoubleClicked.connect(lambda row, col: self.open_customer_credit_editor())
             buttons.addWidget(credit_btn)
+            prices_btn = QPushButton("قیمت اختصاصی مشتری")
+            prices_btn.clicked.connect(self.edit_customer_prices_for_selected_customer)
+            buttons.addWidget(prices_btn)
 
         if kind == "vehicles":
             edit_btn = QPushButton("ویرایش خودروی انتخاب‌شده")
@@ -593,14 +599,10 @@ class MineralScaleWindow(QMainWindow):
         vehicle_id = (vehicle or {}).get("id")
         if vehicle and vehicle_id != getattr(self, "_last_vehicle_id", None):
             self._last_vehicle_id = vehicle_id
-            self.manual_tare.blockSignals(True)
             self.manual_tare.setValue(0)
-            self.manual_tare.blockSignals(False)
-            self.manual_initial_weight.blockSignals(True)
-            self.manual_initial_weight.setValue(0)
-            self.manual_initial_weight.blockSignals(False)
-            self.second_label.setText("آماده دریافت وزن خالی")
-            self.tare_value.setText("وزن خالی از باسکول یا ورودی دستی")
+            self.gross_weight_input.setValue(0)
+            self.gross_weight_input.setReadOnly(False)
+            self.tare_value.setText("—")
 
     def save_invoice(self):
         customer = self.selected_record(self.customer_combo)
@@ -668,8 +670,8 @@ class MineralScaleWindow(QMainWindow):
                 vat_rate=self.vat_rate.value(),
                 price_includes_vat=False,
                 sale_type=self.sale_type.currentData(),
-                description="قرارداد: {} | نوع صدور: {} | حمل: {} | مقصد: {}".format(
-                    self.contract_number.text().strip(),
+                description="کد مشتری: {} | نوع صدور: {} | حمل: {} | مقصد: {}".format(
+                    customer.get("code", ""),
                     self.invoice_type.currentText(),
                     self.freight_type.currentText(),
                     self.region.text().strip()
@@ -982,6 +984,107 @@ class MineralScaleWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ثبت اعتبار", str(exc))
 
+    def open_product_editor(self, product=None):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("ویرایش مصالح" if product else "ثبت مصالح جدید")
+        dialog.setModal(True)
+        dialog.resize(520, 360)
+        form = QFormLayout(dialog)
+        name_input = QLineEdit((product or {}).get("name", ""))
+        price_input = QDoubleSpinBox()
+        price_input.setRange(0, 999999999999)
+        price_input.setDecimals(0)
+        price_input.setSuffix(" تومان / تن")
+        price_input.setValue(float((product or {}).get("default_price") or 0))
+        technical_input = QPlainTextEdit()
+        technical_input.setPlainText((product or {}).get("technical_details", ""))
+        technical_input.setPlaceholderText("مشخصات فنی مصالح؛ هر ویژگی را در یک خط وارد کنید.")
+        form.addRow("نام مصالح:", name_input)
+        form.addRow("قیمت عمومی هر تن:", price_input)
+        form.addRow("مشخصات فنی:", technical_input)
+        buttons = QHBoxLayout()
+        save_btn = QPushButton("ذخیره")
+        cancel_btn = QPushButton("انصراف")
+        save_btn.clicked.connect(dialog.accept)
+        cancel_btn.clicked.connect(dialog.reject)
+        buttons.addWidget(save_btn)
+        buttons.addWidget(cancel_btn)
+        form.addRow(buttons)
+        if dialog.exec_() != QDialog.Accepted:
+            return
+        if not name_input.text().strip():
+            QMessageBox.warning(self, "اطلاعات ناقص", "نام مصالح را وارد کنید.")
+            return
+        try:
+            if product:
+                update_product(int(product["id"]), name_input.text().strip(),
+                               price_input.value(), technical_input.toPlainText())
+            else:
+                add_product(name_input.text().strip(),
+                            technical_details=technical_input.toPlainText(),
+                            default_price=price_input.value())
+            self.refresh_all()
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در ذخیره مصالح", str(exc))
+
+    def edit_customer_prices_for_selected_customer(self):
+        customer = self.selected_record(self.customer_combo)
+        if not customer and hasattr(self, "customers_table"):
+            row = self.customers_table.currentRow()
+            if row >= 0 and self.customers_table.item(row, 0):
+                customer_id = int(self.customers_table.item(row, 0).text())
+                customer = next((item for item in list_customers()
+                                 if int(item.get("id", 0)) == customer_id), None)
+        if not customer:
+            QMessageBox.information(self, "قیمت اختصاصی", "ابتدا مشتری را با کد مشتری یا از فهرست انتخاب کنید.")
+            return
+        products = list_products()
+        dialog = QDialog(self)
+        dialog.setWindowTitle("قیمت‌های اختصاصی - {}".format(customer.get("name", "")))
+        dialog.resize(760, 520)
+        layout = QVBoxLayout(dialog)
+        table = QTableWidget()
+        table.setColumnCount(3)
+        table.setHorizontalHeaderLabels(["مصالح", "استفاده از قیمت اختصاصی", "قیمت اختصاصی هر تن (تومان)"])
+        table.setRowCount(len(products))
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        controls = []
+        for row, product in enumerate(products):
+            table.setItem(row, 0, QTableWidgetItem(product.get("name", "")))
+            current = get_customer_price(customer["id"], product["id"])
+            enabled = QCheckBox()
+            enabled.setChecked(bool(current and int(current.get("is_active", 0)) == 1))
+            price = QDoubleSpinBox()
+            price.setRange(0, 999999999999)
+            price.setDecimals(0)
+            price.setValue(float((current or {}).get("unit_price") or product.get("default_price") or 0))
+            table.setCellWidget(row, 1, enabled)
+            table.setCellWidget(row, 2, price)
+            controls.append((product, enabled, price, current))
+        layout.addWidget(table)
+        buttons = QHBoxLayout()
+        save_btn = QPushButton("ذخیره قیمت‌ها")
+        cancel_btn = QPushButton("انصراف")
+        def save_prices():
+            try:
+                for product, enabled, price, current in controls:
+                    set_customer_price(
+                        customer["id"], product["id"], price.value(),
+                        is_active=enabled.isChecked(),
+                        custom_product_name=(current or {}).get("custom_product_name", "")
+                    )
+                dialog.accept()
+            except Exception as exc:
+                QMessageBox.critical(dialog, "خطا در ذخیره قیمت", str(exc))
+        save_btn.clicked.connect(save_prices)
+        cancel_btn.clicked.connect(dialog.reject)
+        buttons.addWidget(save_btn)
+        buttons.addWidget(cancel_btn)
+        layout.addLayout(buttons)
+        if dialog.exec_() == QDialog.Accepted:
+            self.product_changed()
+            self.refresh_master_table("customers")
+
     def refresh_master_table(self, kind):
         loaders = {
             "customers": list_customers,
@@ -1001,27 +1104,30 @@ class MineralScaleWindow(QMainWindow):
                 ]
             elif kind == "vehicles":
                 values = [item.get("id"), item.get("plate"), item.get("current_tare_weight"), item.get("description")]
+            elif kind == "products":
+                values = [item.get("id"), item.get("name"),
+                          int(float(item.get("default_price") or 0)),
+                          item.get("technical_details", "")]
             else:
-                values = [item.get("id"), item.get("name"), item.get("default_price"), item.get("code")]
+                values = [item.get("id"), item.get("plate"), item.get("current_tare_weight"), item.get("description")]
             for c, value in enumerate(values):
                 table.setItem(r, c, QTableWidgetItem(str(value or "")))
 
     def add_master_item(self, kind):
         try:
             if kind == "customers":
+                code, ok = QInputDialog.getText(self, "کد مشتری", "کد مشتری (الزامی):")
+                if not ok or not code.strip(): return
                 name, ok = QInputDialog.getText(self, "مشتری جدید", "نام مشتری:")
                 if not ok or not name.strip(): return
                 phone, _ = QInputDialog.getText(self, "اطلاعات مشتری", "شماره تماس:")
-                add_customer(name, phone=phone)
+                add_customer(name, phone=phone, code=code.strip())
             elif kind == "vehicles":
                 self.open_vehicle_editor()
                 return
-            else:
-                name, ok = QInputDialog.getText(self, "کالای جدید", "نام مصالح:")
-                if not ok or not name.strip(): return
-                price, ok = QInputDialog.getDouble(self, "قیمت کالا", "قیمت هر تن (تومان):", 0, 0, 999999999999, 0)
-                if not ok: return
-                add_product(name, default_price=price)
+            elif kind == "products":
+                self.open_product_editor()
+                return
             self.refresh_all()
         except Exception as exc:
             QMessageBox.critical(self, "خطا", str(exc))
