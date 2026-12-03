@@ -1,0 +1,56 @@
+name: Build one-time Windows base package
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "requirements.txt"
+      - ".github/workflows/build-base.yml"
+jobs:
+  build-base:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8.10"
+      - name: Download embedded Python runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force runtime | Out-Null
+          Invoke-WebRequest -Uri https://www.python.org/ftp/python/3.8.10/python-3.8.10-embed-amd64.zip -OutFile python-embed.zip
+          Expand-Archive python-embed.zip -DestinationPath runtime -Force
+      - name: Install application dependencies into the embedded runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force runtime/Lib/site-packages | Out-Null
+          python -m pip install --upgrade "pip<25"
+          python -m pip install --target runtime/Lib/site-packages -r requirements.txt
+          $pth = Get-Content runtime/python38._pth
+          $pth = $pth | Where-Object { $_ -ne '#import site' }
+          $pth += 'Lib\site-packages'
+          $pth += 'import site'
+          Set-Content -Path runtime/python38._pth -Value $pth -Encoding ASCII
+      - name: Smoke-test embedded runtime and imports
+        shell: pwsh
+        run: |
+          runtime/python.exe -c "import PyQt5, requests, serial, flask, waitress; print('Embedded runtime imports OK')"
+          python -m compileall -q main.py client modules server
+      - name: Assemble one-time base package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package | Out-Null
+          Copy-Item runtime package/runtime -Recurse
+          Copy-Item main.py package/
+          Copy-Item client package/client -Recurse
+          Copy-Item modules package/modules -Recurse
+          Copy-Item server package/server -Recurse
+          Copy-Item templates package/templates -Recurse
+          Copy-Item run_mineralscale.bat,run_accounting.bat,run_central_server.bat,configure_server.bat,update.bat,README.md package/
+          Set-Content package/VERSION.txt "${{ github.sha }}" -Encoding ASCII
+          Compress-Archive -Path package/* -DestinationPath MineralScale-Base.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MineralScale-Base-Installer
+          path: MineralScale-Base.zip
+          retention-days: 30
