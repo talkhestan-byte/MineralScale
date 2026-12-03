@@ -139,20 +139,23 @@ def add_customer(
     phone="",
     national_id="",
     address="",
-    credit_limit=0
+    credit_limit=0,
+    code=None
 ):
     name = clean_text(name, "نام مشتری")
+    code = str(code or "").strip()
 
     connection = get_connection()
 
     try:
         cursor = connection.execute("""
             INSERT INTO customers (
-                name, phone, national_id, address,
+                code, name, phone, national_id, address,
                 credit_limit, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         """, (
+            code or None,
             name,
             str(phone or "").strip(),
             str(national_id or "").strip(),
@@ -162,23 +165,19 @@ def add_customer(
         ))
 
         customer_id = cursor.lastrowid
-        code = "CUS-{:06d}".format(customer_id)
-
-        connection.execute(
-            "UPDATE customers SET code=? WHERE id=?",
-            (code, customer_id)
-        )
+        if not code:
+            code = "CUS-{:06d}".format(customer_id)
+            connection.execute(
+                "UPDATE customers SET code=? WHERE id=?",
+                (code, customer_id)
+            )
 
         connection.commit()
-        return {
-            "success": True,
-            "id": customer_id,
-            "code": code
-        }
+        return {"success": True, "id": customer_id, "code": code}
 
     except sqlite3.IntegrityError as error:
         connection.rollback()
-        raise ValueError("ثبت مشتری انجام نشد: {}".format(error))
+        raise ValueError("کد مشتری تکراری است یا ثبت مشتری انجام نشد: {}".format(error))
 
     finally:
         connection.close()
@@ -528,6 +527,27 @@ def add_product(
         connection.rollback()
         raise ValueError("کد محصول تکراری است: {}".format(error))
 
+    finally:
+        connection.close()
+
+
+def update_product(product_id, name, default_price, technical_details="", code=None):
+    name = clean_text(name, "نام مصالح")
+    price = Decimal(str(default_price))
+    if not price.is_finite() or price < 0:
+        raise ValueError("قیمت عمومی باید عدد معتبر و غیرمنفی باشد.")
+    connection = get_connection()
+    try:
+        connection.execute("""
+            UPDATE products
+            SET name=?, default_price=?, technical_details=?
+            WHERE id=? AND is_active=1
+        """, (name, str(price), str(technical_details or "").strip(), product_id))
+        connection.commit()
+        return True
+    except sqlite3.IntegrityError as error:
+        connection.rollback()
+        raise ValueError("نام یا کد مصالح تکراری است: {}".format(error))
     finally:
         connection.close()
 
