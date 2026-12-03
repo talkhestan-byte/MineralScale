@@ -1,0 +1,50 @@
+name: Publish small incremental update
+on:
+  push:
+    branches: [main]
+    paths:
+      - "main.py"
+      - "client/**"
+      - "modules/**"
+      - "server/**"
+      - "templates/**"
+      - ".github/workflows/publish-update-v2.yml"
+concurrency:
+  group: mineralscale-latest-update
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  publish-update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Assemble source-only update
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p update/client update/modules update/server update/templates
+          cp main.py update/
+          cp client/*.py update/client/
+          cp modules/*.py update/modules/
+          cp server/*.py update/server/
+          cp templates/*.py update/templates/
+          printf '%s\n' "$GITHUB_SHA" > update/VERSION.txt
+          (cd update && zip -qr ../MineralScale-Update.zip .)
+      - name: Move latest-update tag to this exact commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f latest-update "$GITHUB_SHA"
+          git push --force origin refs/tags/latest-update
+      - name: Publish latest update asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-update
+          name: Latest incremental update
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: MineralScale-Update.zip
