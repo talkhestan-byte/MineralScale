@@ -131,7 +131,9 @@ class MineralScaleWindow(QMainWindow):
         init_db()
         init_master_data()
         init_settings()
-        self.ensure_default_products()
+        # فهرست مصالح روی رایانه حسابداری از سرور مرکزی دریافت می‌شود.
+        if self.is_scale_station:
+            self.ensure_default_products()
 
         role_title = "حسابداری" if not self.is_scale_station else "باسکول"
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
@@ -548,6 +550,7 @@ class MineralScaleWindow(QMainWindow):
         product = self.selected_record(self.product_combo)
         customer = self.selected_record(self.customer_combo)
         if not product:
+            self.unit_price.setValue(0)
             return
 
         customer_price = get_customer_price(customer["id"], product["id"]) if customer else None
@@ -652,6 +655,12 @@ class MineralScaleWindow(QMainWindow):
         }
         product_for_sale = dict(product)
         selected_unit_price = float(self.unit_price.value())
+        if selected_unit_price <= 0:
+            QMessageBox.warning(
+                self, "قیمت مصالح تعریف نشده",
+                "برای این مصالح ابتدا قیمت عمومی یا قیمت اختصاصی مشتری را در بخش مصالح ثبت کنید."
+            )
+            return
         product_for_sale["default_price"] = str(selected_unit_price)
 
         customer_price_record = get_customer_price(customer["id"], product["id"])
@@ -818,7 +827,7 @@ class MineralScaleWindow(QMainWindow):
                 if row.get("plate"):
                     label = row["plate"]
                 combo.addItem(label, row)
-            combo.setCurrentIndex(-1)
+            combo.setCurrentIndex(0 if combo is self.product_combo and combo.count() else -1)
             if old:
                 for index in range(combo.count()):
                     data = combo.itemData(index)
