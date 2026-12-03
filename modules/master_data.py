@@ -709,25 +709,28 @@ def import_master_records(records):
             if kind == "customers":
                 name = str(data.get("name") or "").strip()
                 phone = str(data.get("phone") or "").strip()
+                code = str(data.get("code") or "").strip()
                 if not name:
                     continue
                 row = connection.execute(
-                    "SELECT id FROM customers WHERE name=? AND phone=?",
-                    (name, phone)
+                    "SELECT id FROM customers WHERE (code=? AND ?<>'') OR (name=? AND phone=?)",
+                    (code, code, name, phone)
                 ).fetchone()
-                values = (phone, data.get("national_id", ""), data.get("address", ""),
+                values = (code or None, phone, data.get("national_id", ""), data.get("address", ""),
                           str(data.get("credit_limit", "0")), int(data.get("is_active", 1)))
                 if row:
-                    connection.execute("""UPDATE customers SET phone=?, national_id=?, address=?,
-                        credit_limit=?, is_active=? WHERE id=?""", values + (row["id"],))
+                    connection.execute("""UPDATE customers SET code=COALESCE(?, code), phone=?,
+                        national_id=?, address=?, credit_limit=?, is_active=? WHERE id=?""",
+                        values + (row["id"],))
                 else:
                     cur = connection.execute("""INSERT INTO customers
-                        (name, phone, national_id, address, credit_limit, is_active, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                        (name, phone, data.get("national_id", ""), data.get("address", ""),
+                        (code, name, phone, national_id, address, credit_limit, is_active, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (code or None, name, phone, data.get("national_id", ""), data.get("address", ""),
                          str(data.get("credit_limit", "0")), int(data.get("is_active", 1)), now()))
-                    connection.execute("UPDATE customers SET code=? WHERE id=?",
-                                       ("CUS-{:06d}".format(cur.lastrowid), cur.lastrowid))
+                    if not code:
+                        connection.execute("UPDATE customers SET code=? WHERE id=?",
+                                           ("CUS-{:06d}".format(cur.lastrowid), cur.lastrowid))
                 imported += 1
             elif kind == "drivers":
                 name = str(data.get("name") or "").strip()
