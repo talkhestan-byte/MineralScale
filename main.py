@@ -124,9 +124,9 @@ class PlateInput(QWidget):
 
 
 class MineralScaleWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, workstation_role="scale"):
         super().__init__()
-        self.workstation_role = "office" if "--office" in sys.argv else "scale"
+        self.workstation_role = workstation_role
         self.is_scale_station = self.workstation_role == "scale"
         init_db()
         init_master_data()
@@ -1677,7 +1677,9 @@ class MineralScaleWindow(QMainWindow):
 
 
 def main():
-    app = QApplication(sys.argv)
+    office_mode = "--office" in sys.argv
+    # آرگومان اختصاصی برنامه به Qt داده نمی‌شود تا خطای گزینه ناشناخته ایجاد نکند.
+    app = QApplication([sys.argv[0]])
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
     app.setStyleSheet("""
@@ -1699,12 +1701,12 @@ def main():
         QHeaderView::section { background: #e8edf3; padding: 4px; border: 0; font-weight: bold; }
     """)
     parent = QMainWindow()
-    parent.setWindowTitle(APP_TITLE)
-    parent.resize(1280, 820)
+    parent.setWindowTitle("{} | {}".format(APP_TITLE, "حسابداری" if office_mode else "باسکول"))
+    parent.resize(1120, 760)
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.SubWindowView)
     parent.setCentralWidget(mdi)
-    child = MineralScaleWindow()
+    child = MineralScaleWindow("office" if office_mode else "scale")
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.resize(1080, 700)
