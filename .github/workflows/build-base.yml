@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.8.10"
       - name: Download embedded Python runtime
         shell: pwsh
         run: |
@@ -38,7 +38,7 @@ jobs:
       - name: Smoke-test embedded runtime and imports
         shell: pwsh
         run: |
-          runtime/python.exe -c "import PyQt5, requests, serial, flask, waitress; print('Embedded runtime imports OK')"
+          runtime/python.exe -c "from PyQt5 import QtCore; import requests, serial, flask, waitress; print(QtCore.PYQT_VERSION_STR, 'Embedded runtime imports OK')"
           python -m compileall -q main.py client modules server
       - name: Assemble one-time base package
         shell: pwsh
