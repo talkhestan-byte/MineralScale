@@ -12,20 +12,22 @@ on:
       - "configure_server.bat"
       - "requirements.txt"
       - "tests/**"
+      - "README.md"
       - ".github/workflows/build-windows.yml"
+
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.8.10"
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade "pip<25"
           pip install -r requirements.txt
-          pip install pyinstaller
+          pip install "pyinstaller==5.13.2"
       - name: Run application smoke tests
         shell: pwsh
         run: |
@@ -35,23 +37,18 @@ jobs:
           python tests/test_master_sync.py
       - name: Build desktop executable
         run: pyinstaller --noconfirm --clean --onefile --windowed --name MineralScale --collect-all PyQt5 main.py
-      - name: Build central server executable
-        run: pyinstaller --noconfirm --clean --onefile --console --name MineralScaleServer --paths server --distpath dist/server --workpath build/server --specpath build/specs server/server.py
+      - name: Build standalone central server executable
+        run: pyinstaller --noconfirm --clean --onefile --console --name MineralScaleServer --paths server --collect-all flask --collect-all waitress --distpath dist/server --workpath build/server --specpath build/specs server/server.py
       - name: Build server configuration utility
         run: pyinstaller --noconfirm --clean --onefile --console --name ConfigureMineralScaleServer --paths . --distpath dist/config --workpath build/config --specpath build/specs client/configure_server.py
-      - name: Package server files and launcher
+      - name: Package executable-only Windows distribution
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path package/server | Out-Null
-          Copy-Item server/*.py package/server/
+          New-Item -ItemType Directory -Force -Path package | Out-Null
           Copy-Item run_central_server.bat package/
           Copy-Item configure_server.bat package/
           Copy-Item run_mineralscale.bat package/
-          Copy-Item requirements.txt package/
           Copy-Item README.md package/
-          New-Item -ItemType Directory -Force -Path package/client | Out-Null
-          Copy-Item client/configure_server.py package/client/
-          Copy-Item client/database.py package/client/
           Copy-Item dist/MineralScale.exe package/
           Copy-Item dist/server/MineralScaleServer.exe package/
           Copy-Item dist/config/ConfigureMineralScaleServer.exe package/
