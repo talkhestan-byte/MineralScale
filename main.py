@@ -907,18 +907,37 @@ class MineralScaleWindow(QMainWindow):
         used_amount = 0.0
         connection = get_connection()
         try:
-            rows = connection.execute(
-                "SELECT payload_json FROM local_cases"
+                rows = connection.execute(
+                "SELECT case_uuid, payload_json FROM local_cases"
             ).fetchall()
         finally:
             connection.close()
+        cases = []
+        try:
+            response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=3)
+            response.raise_for_status()
+            remote = response.json().get("cases", [])
+            cases.extend(remote)
+        except Exception:
+            pass
+        known = set()
         for row in rows:
+            cases.append(dict(row))
+        for row in cases:
+            identity = row.get("case_uuid")
+            if identity and identity in known:
+                continue
+            if identity:
+                known.add(identity)
             try:
-                payload = json.loads(row["payload_json"] or "{}")
+                payload = row.get("payload") or json.loads(row.get("payload_json") or "{}")
                 sale = payload.get("sale") or {}
                 case_customer = payload.get("customer") or {}
-                if (str(case_customer.get("id") or "") == customer_id
-                        and sale.get("sale_type") == "credit"):
+                matches_customer = (
+                    str(case_customer.get("id") or "") == customer_id
+                    or str(case_customer.get("code") or "") == str((customer or {}).get("code") or "")
+                )
+                if matches_customer and sale.get("sale_type") == "credit":
                     used_amount += float(sale.get("total_amount") or 0)
             except (TypeError, ValueError, json.JSONDecodeError):
                 continue
