@@ -20,7 +20,7 @@ from PyQt5.QtWidgets import (
     QMessageBox, QInputDialog, QGroupBox, QSpinBox, QDoubleSpinBox,
     QHeaderView, QDialog, QListWidget, QListWidgetItem,
     QTreeWidget, QTreeWidgetItem, QDateEdit, QFileDialog, QSplitter,
-    QAbstractItemView, QMdiArea, QPlainTextEdit, QCheckBox
+    QAbstractItemView, QMdiArea, QPlainTextEdit, QCheckBox, QCompleter
 )
 
 from modules.master_data import (
@@ -174,10 +174,8 @@ class MineralScaleWindow(QMainWindow):
 
         self.refresh_all()
         if self.is_scale_station:
-            self.scale_status.setText("در حال تلاش خودکار برای اتصال به باسکول...")
             self.start_scale_connection()
         else:
-            self.scale_status.setText("حالت حسابداری؛ اتصال به پورت باسکول غیرفعال است.")
         self.sync_thread = threading.Thread(target=run_sync_loop, daemon=True)
         self.sync_thread.start()
         self.master_refresh_timer = QTimer(self)
@@ -200,15 +198,17 @@ class MineralScaleWindow(QMainWindow):
 
     def build_invoice_tab(self):
         root = QVBoxLayout(self.invoice_tab)
-        root.setContentsMargins(8, 8, 8, 8)
-        root.setSpacing(6)
+        root.setContentsMargins(6, 6, 6, 6)
+        root.setSpacing(4)
         heading = QLabel("صدور فاکتور فروش مصالح")
         heading.setObjectName("pageTitle")
         root.addWidget(heading)
 
+        # اطلاعات اصلی در یک چیدمان فشرده و بدون پنجره انتخاب جداگانه
         top = QGridLayout()
-        top.setHorizontalSpacing(8)
-        top.setVerticalSpacing(5)
+        top.setContentsMargins(2, 2, 2, 2)
+        top.setHorizontalSpacing(6)
+        top.setVerticalSpacing(4)
         self.customer_combo = QComboBox()
         self.vehicle_combo = QComboBox()
         self.product_combo = QComboBox()
@@ -218,55 +218,66 @@ class MineralScaleWindow(QMainWindow):
         self.invoice_type = QComboBox()
         self.invoice_type.addItems(["عادی", "پیش‌فاکتور"])
         self.customer_combo.hide()
-        self.vehicle_combo.hide()
+
         self.customer_code_input = QLineEdit()
-        self.customer_code_input.setPlaceholderText("کد مشتری را وارد کنید")
-        self.customer_code_input.setMaximumWidth(170)
+        self.customer_code_input.setPlaceholderText("کد مشتری")
+        self.customer_code_input.setMaximumWidth(175)
         self.customer_code_input.editingFinished.connect(self.lookup_customer_by_code)
-        self.master_selection_button = QPushButton("انتخاب مشتری و خودرو")
-        self.master_selection_button.clicked.connect(self.open_master_selection)
-        self.master_selection_label = QLabel("مشتری و خودرو انتخاب نشده‌اند")
-        top.addWidget(QLabel("کد مشتری:"), 0, 0)
-        top.addWidget(self.customer_code_input, 0, 1)
-        top.addWidget(self.master_selection_button, 0, 2)
-        top.addWidget(self.master_selection_label, 0, 3, 1, 3)
+        self.customer_code_input.returnPressed.connect(self.lookup_customer_by_code)
+        self.master_selection_label = QLabel("ابتدا مشتری را در بخش مشتریان ثبت و کد آن را وارد کنید.")
+        self.master_selection_label.setWordWrap(True)
+
         self.driver_name_input = QLineEdit()
         self.driver_name_input.setPlaceholderText("نام راننده")
         self.driver_phone_input = QLineEdit()
         self.driver_phone_input.setPlaceholderText("تلفن راننده")
+        for widget in (self.vehicle_combo, self.sale_type, self.invoice_type,
+                       self.driver_name_input, self.driver_phone_input):
+            widget.setMaximumWidth(205)
+
+        top.addWidget(QLabel("کد مشتری:"), 0, 0)
+        top.addWidget(self.customer_code_input, 0, 1)
+        top.addWidget(QLabel("خودرو:"), 0, 2)
+        top.addWidget(self.vehicle_combo, 0, 3)
         top.addWidget(QLabel("راننده:"), 1, 0)
         top.addWidget(self.driver_name_input, 1, 1)
         top.addWidget(QLabel("تلفن:"), 1, 2)
         top.addWidget(self.driver_phone_input, 1, 3)
-        top.addWidget(QLabel("نوع فروش:"), 1, 4)
-        top.addWidget(self.sale_type, 1, 5)
-        top.addWidget(QLabel("نوع صدور:"), 1, 6)
-        top.addWidget(self.invoice_type, 1, 7)
+        top.addWidget(QLabel("نوع فروش:"), 2, 0)
+        top.addWidget(self.sale_type, 2, 1)
+        top.addWidget(QLabel("نوع صدور:"), 2, 2)
+        top.addWidget(self.invoice_type, 2, 3)
+        top.addWidget(self.master_selection_label, 3, 0, 1, 4)
+        top.setColumnStretch(1, 1)
+        top.setColumnStretch(3, 1)
         root.addLayout(top)
 
         weigh_box = QGroupBox("توزین باسکول")
         weigh_layout = QGridLayout(weigh_box)
-        weigh_layout.setContentsMargins(8, 8, 8, 8)
-        weigh_layout.setHorizontalSpacing(8)
-        weigh_layout.setVerticalSpacing(5)
+        weigh_layout.setContentsMargins(6, 5, 6, 5)
+        weigh_layout.setHorizontalSpacing(6)
+        weigh_layout.setVerticalSpacing(4)
         self.weight_display = QLabel("0 kg")
         self.weight_display.setObjectName("weightDisplay")
         self.weight_display.setAlignment(Qt.AlignCenter)
-        self.scale_status = QLabel("در انتظار اتصال خودکار به باسکول")
         self.manual_tare = QSpinBox()
         self.manual_tare.setRange(0, 1000000)
-        self.manual_tare.setSuffix(" kg")
-        self.manual_tare.setToolTip("وزن خالی؛ مقدار باسکول خودکار ثبت می‌شود و قابل اصلاح دستی است.")
+        self.manual_tare.setSuffix("")
+        self.manual_tare.setMaximumWidth(180)
+        self.manual_tare.setToolTip("وزن خالی؛ از باسکول دریافت می‌شود و در صورت نیاز قابل اصلاح دستی است.")
         self.manual_tare.valueChanged.connect(self.update_totals)
         self.gross_weight_input = QSpinBox()
         self.gross_weight_input.setRange(0, 1000000)
-        self.gross_weight_input.setSuffix(" kg")
-        self.gross_weight_input.setToolTip("وزن پر؛ با دریافت وزن از باسکول خودکار پر می‌شود.")
+        self.gross_weight_input.setSuffix("")
+        self.gross_weight_input.setMaximumWidth(180)
+        self.gross_weight_input.setReadOnly(True)
+        self.gross_weight_input.setButtonSymbols(QSpinBox.NoButtons)
+        self.gross_weight_input.setToolTip("وزن پر فقط از ورودی باسکول دریافت می‌شود و ورود دستی غیرفعال است.")
         self.gross_weight_input.valueChanged.connect(self.update_totals)
         self.reset_button = QPushButton("توزین جدید")
+        self.reset_button.setMaximumWidth(110)
         self.reset_button.clicked.connect(self.reset_weighing)
-        weigh_layout.addWidget(self.weight_display, 0, 0, 1, 2)
-        weigh_layout.addWidget(self.scale_status, 0, 2, 1, 3)
+        weigh_layout.addWidget(self.weight_display, 0, 0, 1, 4)
         weigh_layout.addWidget(QLabel("وزن خالی:"), 1, 0)
         weigh_layout.addWidget(self.manual_tare, 1, 1)
         weigh_layout.addWidget(QLabel("وزن پر:"), 1, 2)
@@ -276,30 +287,30 @@ class MineralScaleWindow(QMainWindow):
 
         goods_box = QGroupBox("مصالح و محاسبه مبلغ")
         goods = QGridLayout(goods_box)
-        goods.setContentsMargins(8, 8, 8, 8)
-        goods.setHorizontalSpacing(8)
-        goods.setVerticalSpacing(5)
+        goods.setContentsMargins(6, 5, 6, 5)
+        goods.setHorizontalSpacing(6)
+        goods.setVerticalSpacing(4)
         self.unit_price = QDoubleSpinBox()
         self.unit_price.setMaximum(999999999999)
         self.unit_price.setDecimals(0)
-        self.unit_price.setSuffix(" تومان / تن")
+        self.unit_price.setSuffix("")
         self.unit_price.setReadOnly(True)
         self.unit_price.setButtonSymbols(QDoubleSpinBox.NoButtons)
         self.vat_rate = QDoubleSpinBox()
         self.vat_rate.setRange(0, 100)
         self.vat_rate.setDecimals(2)
-        self.vat_rate.setSuffix(" %")
+        self.vat_rate.setSuffix("")
         self.vat_rate.setValue(float(get_setting("vat_rate", "0")))
         self.vat_rate.valueChanged.connect(self.update_totals)
         self.discount = QDoubleSpinBox()
         self.discount.setMaximum(999999999999)
         self.discount.setDecimals(0)
-        self.discount.setSuffix(" تومان")
+        self.discount.setSuffix("")
         self.discount.valueChanged.connect(self.update_totals)
         self.freight = QDoubleSpinBox()
         self.freight.setMaximum(999999999999)
         self.freight.setDecimals(0)
-        self.freight.setSuffix(" تومان")
+        self.freight.setSuffix("")
         self.freight.valueChanged.connect(self.update_totals)
         self.freight_type = QComboBox()
         self.freight_type.addItems(["بدون حمل", "حمل با خودرو", "حمل با خریدار", "حمل با فروشنده"])
@@ -308,9 +319,13 @@ class MineralScaleWindow(QMainWindow):
         self.gross_value = QLabel("—")
         self.tare_value = QLabel("—")
         self.net_value = QLabel("—")
-        self.amount_value = QLabel("0 تومان")
-        self.total_value = QLabel("0 تومان")
+        self.amount_value = QLabel("0")
+        self.total_value = QLabel("0")
         self.total_value.setObjectName("totalAmount")
+        for widget in (self.product_combo, self.unit_price, self.vat_rate,
+                       self.freight_type, self.region, self.freight, self.discount):
+            widget.setMaximumWidth(210)
+
         goods.addWidget(QLabel("مصالح:"), 0, 0)
         goods.addWidget(self.product_combo, 0, 1)
         goods.addWidget(QLabel("قیمت مصوب هر تن:"), 0, 2)
@@ -321,12 +336,12 @@ class MineralScaleWindow(QMainWindow):
         goods.addWidget(self.tare_value, 1, 3)
         goods.addWidget(QLabel("وزن خالص:"), 2, 0)
         goods.addWidget(self.net_value, 2, 1)
-        goods.addWidget(QLabel("مالیات:"), 2, 2)
-        goods.addWidget(self.vat_rate, 2, 3)
+        goods.addWidget(QLabel("مقصد:"), 2, 2)
+        goods.addWidget(self.region, 2, 3)
         goods.addWidget(QLabel("نوع حمل:"), 3, 0)
         goods.addWidget(self.freight_type, 3, 1)
-        goods.addWidget(QLabel("مقصد:"), 3, 2)
-        goods.addWidget(self.region, 3, 3)
+        goods.addWidget(QLabel("مبلغ با ارزش افزوده:"), 3, 2)
+        goods.addWidget(self.vat_rate, 3, 3)
         goods.addWidget(QLabel("کرایه:"), 4, 0)
         goods.addWidget(self.freight, 4, 1)
         goods.addWidget(QLabel("تخفیف:"), 4, 2)
@@ -357,6 +372,7 @@ class MineralScaleWindow(QMainWindow):
         self.next_invoice_button.clicked.connect(lambda: self.navigate_invoice(1))
         for button in (self.save_button, self.print_button, self.refresh_button,
                        self.previous_invoice_button, self.next_invoice_button):
+            button.setMaximumHeight(28)
             actions.addWidget(button)
         actions.addStretch(1)
         root.addLayout(actions)
@@ -495,7 +511,6 @@ class MineralScaleWindow(QMainWindow):
             return
         self.scale_worker = ScaleWorker(port=getattr(self, "scale_port", "COM1"))
         self.scale_worker.weight_changed.connect(self.set_live_weight)
-        self.scale_worker.status_changed.connect(self.scale_status.setText)
         self.scale_worker.start()
 
     def set_live_weight(self, weight):
@@ -505,11 +520,9 @@ class MineralScaleWindow(QMainWindow):
         if int(weight) > 0:
             if self.manual_tare.value() == 0:
                 self.manual_tare.setValue(int(weight))
-                self.scale_status.setText("وزن خالی دریافت شد؛ قابل اصلاح دستی است.")
             else:
                 self.gross_weight_input.setValue(int(weight))
                 self.gross_weight_input.setReadOnly(True)
-                self.scale_status.setText("وزن پر به‌صورت خودکار از باسکول دریافت می‌شود.")
         self.update_totals()
 
     def reset_weighing(self):
@@ -520,7 +533,7 @@ class MineralScaleWindow(QMainWindow):
         self.current_weight = 0
         self.manual_tare.setValue(0)
         self.gross_weight_input.setValue(0)
-        self.gross_weight_input.setReadOnly(False)
+        self.gross_weight_input.setReadOnly(True)
         self.weight_display.setText("0 kg")
         self.gross_value.setText("—")
         self.tare_value.setText("—")
@@ -624,7 +637,6 @@ class MineralScaleWindow(QMainWindow):
             self.driver_phone_input.setText(str(vehicle.get("driver_phone") or ""))
             self.tare_value.setText("{:,} kg".format(saved_tare) if saved_tare else "—")
             if saved_tare:
-                self.scale_status.setText("وزن خالی ثبت‌شده خودرو بارگذاری شد؛ در صورت نیاز قابل اصلاح است.")
 
     def save_invoice(self):
         customer = self.selected_record(self.customer_combo)
@@ -646,12 +658,11 @@ class MineralScaleWindow(QMainWindow):
             self.manual_tare.setValue(tare)
         gross = int(self.gross_weight_input.value())
         if gross <= tare:
-            if self.gross_weight_input.isReadOnly():
-                QMessageBox.warning(self, "وزن نامعتبر", "وزن پر دریافتی باید بیشتر از وزن خالی باشد.")
-                return
-            gross, ok = QInputDialog.getInt(self, "ورود وزن پر", "وزن پر خودرو (کیلوگرم):", max(tare + 1, 1), tare + 1, 1000000, 100)
-            if not ok: return
-            self.gross_weight_input.setValue(gross)
+            QMessageBox.warning(
+                self, "وزن پر دریافت نشده",
+                "وزن پر فقط باید از ورودی باسکول دریافت شود. خودرو را روی باسکول قرار دهید و پس از نمایش وزن معتبر دوباره ثبت کنید."
+            )
+            return
         net = gross - tare
         if net <= 0:
             QMessageBox.warning(self, "وزن نامعتبر", "وزن پر باید بیشتر از وزن خالی باشد.")
@@ -848,6 +859,16 @@ class MineralScaleWindow(QMainWindow):
                         combo.setCurrentIndex(index)
                         break
             combo.blockSignals(False)
+        customer_codes = sorted(set(
+            str(item.get("code") or "").strip()
+            for item in list_customers() if str(item.get("code") or "").strip()
+        ))
+        self.customer_code_completer = QCompleter(customer_codes, self)
+        self.customer_code_completer.setCaseSensitivity(Qt.CaseInsensitive)
+        self.customer_code_input.setCompleter(self.customer_code_completer)
+        self.customer_code_completer.activated[str].connect(
+            lambda code: (self.customer_code_input.setText(code), self.lookup_customer_by_code())
+        )
         self.product_changed()
         self.vehicle_changed()
         self.update_master_selection_label()
@@ -856,71 +877,9 @@ class MineralScaleWindow(QMainWindow):
         customer = self.selected_record(self.customer_combo)
         vehicle = self.selected_record(self.vehicle_combo)
         self.master_selection_label.setText("مشتری: {}  |  خودرو: {}".format(
-            (customer or {}).get("name", "—"), (vehicle or {}).get("plate", "—")))
+            (customer or {}).get("name", "انتخاب نشده"), (vehicle or {}).get("plate", "انتخاب نشده")))
         self.customer_code_input.setText(str((customer or {}).get("code") or ""))
 
-
-    def open_master_selection(self):
-        dialog = QDialog(self)
-        dialog.setWindowTitle("انتخاب مشتری، راننده و خودرو")
-        dialog.resize(620, 560)
-        layout = QVBoxLayout(dialog)
-        search = QLineEdit()
-        search.setPlaceholderText("جستجو در نام مشتری یا شماره پلاک...")
-        layout.addWidget(search)
-        tabs = QTabWidget(dialog)
-        widgets = []
-        sources = [
-            ("مشتریان", list_customers(), self.customer_combo, "name"),
-            ("خودروها", list_vehicles(), self.vehicle_combo, "plate")
-        ]
-        for title, records, target, key in sources:
-            page = QWidget()
-            page_layout = QVBoxLayout(page)
-            listing = QListWidget()
-            for record in records:
-                extra = record.get("phone", "") if key == "name" else record.get("description", "")
-                item = QListWidgetItem("{}  {}".format(record.get(key, ""), extra))
-                item.setData(Qt.UserRole, record)
-                listing.addItem(item)
-                current = target.currentData()
-                if current and current.get("id") == record.get("id"):
-                    listing.setCurrentItem(item)
-            page_layout.addWidget(listing)
-            tabs.addTab(page, title)
-            widgets.append((listing, target))
-        layout.addWidget(tabs)
-        def filter_lists(term):
-            term = term.strip().casefold()
-            for listing, target in widgets:
-                for index in range(listing.count()):
-                    record = listing.item(index).data(Qt.UserRole) or {}
-                    searchable = " ".join(str(v or "") for v in record.values()).casefold()
-                    listing.item(index).setHidden(bool(term) and term not in searchable)
-        search.textChanged.connect(filter_lists)
-        buttons = QHBoxLayout()
-        accept = QPushButton("تأیید انتخاب‌ها")
-        cancel = QPushButton("انصراف")
-        accept.clicked.connect(dialog.accept)
-        cancel.clicked.connect(dialog.reject)
-        buttons.addWidget(accept)
-        buttons.addWidget(cancel)
-        layout.addLayout(buttons)
-        if dialog.exec_() != QDialog.Accepted:
-            return
-        for listing, target in widgets:
-            item = listing.currentItem()
-            if item:
-                record = item.data(Qt.UserRole)
-                target.blockSignals(True)
-                index = next((i for i in range(target.count())
-                              if (target.itemData(i) or {}).get("id") == record.get("id")), -1)
-                if index >= 0:
-                    target.setCurrentIndex(index)
-                target.blockSignals(False)
-        self.product_changed()
-        self.vehicle_changed()
-        self.update_master_selection_label()
 
     def customer_credit_status(self, customer):
         """محاسبه اعتبار مصرف‌شده از بارنامه‌های اعتباری ذخیره‌شده روی همین رایانه."""
@@ -999,7 +958,7 @@ class MineralScaleWindow(QMainWindow):
         limit_input.setRange(0, 999999999999999)
         limit_input.setDecimals(0)
         limit_input.setSingleStep(1000000)
-        limit_input.setSuffix(" تومان")
+        limit_input.setSuffix("")
         limit_input.setValue(status["limit"])
         form.addRow("سقف اعتبار:", limit_input)
         form.addRow("مصرف‌شده از بارنامه‌های اعتباری:",
@@ -1055,7 +1014,7 @@ class MineralScaleWindow(QMainWindow):
         price_input = QDoubleSpinBox()
         price_input.setRange(0, 999999999999)
         price_input.setDecimals(0)
-        price_input.setSuffix(" تومان / تن")
+        price_input.setSuffix("")
         price_input.setValue(float((product or {}).get("default_price") or 0))
         technical_input = QPlainTextEdit()
         technical_input.setPlainText((product or {}).get("technical_details", ""))
@@ -1784,7 +1743,7 @@ def main():
         QTabBar::tab:selected { background: #ffffff; color: #1769aa; font-weight: bold; }
         QGroupBox { border: 1px solid #d5dce5; border-radius: 6px; margin-top: 8px; padding: 7px; font-weight: bold; background: white; }
         QGroupBox::title { subcontrol-origin: margin; right: 12px; padding: 0 6px; }
-        QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; border: 1px solid #cbd4df; border-radius: 3px; padding: 1px 3px; min-height: 12px; max-height: 22px; font-size: 9pt; }
+        QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; border: 1px solid #cbd4df; border-radius: 3px; padding: 1px 3px; min-height: 11px; max-height: 21px; font-size: 9pt; }
         QPushButton { background: #e5ebf2; border: 1px solid #cbd4df; border-radius: 4px; padding: 3px 6px; min-height: 16px; }
         QPushButton:hover { background: #d7e5f4; }
         QPushButton#primaryButton { background: #1769aa; color: white; font-weight: bold; }
