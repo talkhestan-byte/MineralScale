@@ -1,3 +1,4 @@
+# Re-enabled incremental publisher after the previous workflow was deleted.
 name: Publish small incremental update
 on:
   push:
