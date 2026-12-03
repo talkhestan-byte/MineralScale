@@ -53,7 +53,7 @@ jobs:
               Copy-Item $_.FullName $destination
             }
           }
-          Copy-Item run_mineralscale.bat,run_accounting.bat,run_central_server.bat,configure_server.bat,update.bat,README.md package/
+          Copy-Item run_mineralscale.bat,run_accounting.bat,run_central_server.bat,configure_server.bat,update.bat,updater.py,README.md package/
           Set-Content package/VERSION.txt "${{ github.sha }}" -Encoding ASCII
           Compress-Archive -Path package/* -DestinationPath MineralScale-Base.zip -Force
       - uses: actions/upload-artifact@v4
