@@ -1256,10 +1256,13 @@ class MineralScaleWindow(QMainWindow):
 
         plate_input = PlateInput((vehicle or {}).get("plate", ""))
         tare_input = QSpinBox()
-        tare_input.setRange(1, 100000)
+        tare_input.setRange(0, 1000000)
         tare_input.setSingleStep(100)
         tare_input.setSuffix(" کیلوگرم")
-        tare_input.setValue(int(float((vehicle or {}).get("current_tare_weight") or 5000)))
+        # خودروی جدید ابتدا وزن صفر دارد تا وزن واقعی باسکول خوانده شود؛
+        # در ویرایش، وزن ذخیره‌شده بدون تغییر بارگذاری می‌شود.
+        saved_tare = int(float((vehicle or {}).get("current_tare_weight") or 0))
+        tare_input.setValue(saved_tare)
         type_input = QComboBox()
         type_input.addItems([
             "تریلی", "کامیون تک محور", "کامیون جفت محور",
@@ -1277,40 +1280,51 @@ class MineralScaleWindow(QMainWindow):
         driver_name_input.setPlaceholderText("نام راننده")
         driver_phone_input = QLineEdit(str((vehicle or {}).get("driver_phone") or ""))
         driver_phone_input.setPlaceholderText("شماره موبایل راننده")
-        tare_row = QHBoxLayout()
-        tare_row.addWidget(tare_input)
-        read_scale_btn = QPushButton("دریافت وزن فعلی از باسکول")
-        scale_hint = QLabel("اگر وزن زنده دریافت نشود، وزن خالی را دستی وارد کنید.")
+        scale_hint = QLabel(
+            "وزن خالی از باسکول به‌صورت خودکار خوانده می‌شود؛ "
+            "در صورت نیاز می‌توانید آن را دستی تغییر دهید."
+            if not vehicle else
+            "وزن ذخیره‌شده ثابت می‌ماند و فقط با ویرایش دستی تغییر می‌کند."
+        )
         scale_hint.setWordWrap(True)
-        tare_row.addWidget(read_scale_btn)
         form.addRow("شماره پلاک:", plate_input)
         form.addRow("نام راننده:", driver_name_input)
         form.addRow("شماره موبایل:", driver_phone_input)
-        form.addRow("وزن خالی:", tare_row)
+        form.addRow("وزن خالی:", tare_input)
         form.addRow("", scale_hint)
-        form.addRow("نوع خودرو:", type_input)
 
-        if not self.is_scale_station:
-            read_scale_btn.setEnabled(False)
-            scale_hint.setText("دریافت مستقیم وزن فقط روی رایانه باسکول فعال است.")
+        # فقط برای خودروی جدید، اولین وزن معتبر باسکول به‌صورت خودکار
+        # در فیلد قرار می‌گیرد. پس از آن مقدار دیگر خودکار بازنویسی نمی‌شود.
+        auto_tare_state = {"captured": bool(vehicle), "manual": False, "setting": False}
+        def mark_tare_manual(value):
+            if not auto_tare_state["setting"]:
+                auto_tare_state["manual"] = True
+        tare_input.valueChanged.connect(mark_tare_manual)
 
-        def capture_vehicle_tare():
+        tare_timer = QTimer(dialog)
+        def read_initial_vehicle_tare():
+            if auto_tare_state["captured"] or auto_tare_state["manual"]:
+                tare_timer.stop()
+                return
             stamp = getattr(self, "last_scale_weight_at", None)
             age = (datetime.now() - stamp).total_seconds() if stamp else 999
             live_weight = int(getattr(self, "current_weight", 0) or 0)
             if self.is_scale_station and live_weight > 0 and age <= 3:
+                auto_tare_state["setting"] = True
                 tare_input.setValue(live_weight)
-                scale_hint.setText("وزن {:,} کیلوگرم از باسکول دریافت شد.".format(live_weight))
-                return
-            scale_hint.setText("وزن زنده دریافت نشد؛ وزن خالی را دستی وارد کنید.")
-            manual_value, accepted = QInputDialog.getInt(
-                dialog, "ورود دستی وزن خالی",
-                "وزن خالی خودرو (کیلوگرم):", tare_input.value(), 1, 1000000, 100
-            )
-            if accepted:
-                tare_input.setValue(manual_value)
-
-        read_scale_btn.clicked.connect(capture_vehicle_tare)
+                auto_tare_state["setting"] = False
+                auto_tare_state["captured"] = True
+                tare_timer.stop()
+                scale_hint.setText(
+                    "وزن خالی {:,} کیلوگرم از باسکول خوانده شد؛ "
+                    "برای اصلاح، مقدار را دستی تغییر دهید.".format(live_weight)
+                )
+        if not vehicle and self.is_scale_station:
+            tare_timer.timeout.connect(read_initial_vehicle_tare)
+            tare_timer.start(250)
+            read_initial_vehicle_tare()
+        elif not self.is_scale_station and not vehicle:
+            scale_hint.setText("اتصال باسکول فعال نیست؛ وزن خالی را دستی وارد کنید.")
 
         buttons = QHBoxLayout()
         save_btn = QPushButton("ذخیره")
@@ -1321,12 +1335,23 @@ class MineralScaleWindow(QMainWindow):
         buttons.addWidget(cancel_btn)
         form.addRow(buttons)
 
-        if dialog.exec_() != QDialog.Accepted:
+        dialog_result = dialog.exec_()
+        tare_timer.stop()
+        if dialog_result != QDialog.Accepted:
             return
         plate = plate_input.text()
         if not plate:
             QMessageBox.warning(self, "پلاک نامعتبر", "هر چهار قسمت پلاک را کامل کنید؛ نمونه: 18 34پ543")
             return
+        if tare_input.value() <= 0:
+            manual_value, accepted = QInputDialog.getInt(
+                self, "وزن خالی خودرو",
+                "وزن خالی از باسکول دریافت نشد؛ وزن را دستی وارد کنید:",
+                5000, 1, 1000000, 100
+            )
+            if not accepted:
+                return
+            tare_input.setValue(manual_value)
         try:
             if vehicle:
                 update_vehicle(
