@@ -972,7 +972,7 @@ body { font-size:8.2pt; }
         for key, value in values.items():
             rendered = rendered.replace("{{" + key + "}}", html_lib.escape(str(value)))
         # سه نسخه روی یک برگه A4؛ نسخه اول بدون مقادیر مالی، دو نسخه بعدی کامل.
-        ticket_start = rendered.find('<div class="ticket">')
+        ticket_start = rendered.find('<div class="ticket reference-a4-v1">')
         ticket_end = rendered.rfind("</div></body></html>")
         if ticket_start >= 0 and ticket_end > ticket_start:
             prefix = rendered[:ticket_start]
@@ -982,7 +982,7 @@ body { font-size:8.2pt; }
             for index in range(3):
                 block = ticket_block
                 if index == 0:
-                    block = block.replace('class="ticket"', 'class="ticket copy-no-finance"', 1)
+                    block = block.replace('class="ticket reference-a4-v1"', 'class="ticket reference-a4-v1 copy-no-finance"', 1)
                 copies.append(block)
             rendered = prefix + "".join(copies) + suffix
         return rendered
