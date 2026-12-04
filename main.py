@@ -904,7 +904,8 @@ body { font-size:8.2pt; }
   </tr></tbody></table>
   <div class="lower">
     <table class="financial"><tbody>
-      <tr><td class="label">مبلغ به ریال:</td><td class="value">{{amount_without_vat}}</td></tr>\n      <tr><td class="label">فی هر تن:</td><td class="value">{{unit_price}}</td></tr>
+      <tr><td class="label">مبلغ به ریال:</td><td class="value">{{amount_without_vat}}</td></tr>
+      <tr><td class="label">فی هر تن:</td><td class="value">{{unit_price}}</td></tr>
       <tr><td class="label">ارزش افزوده:</td><td class="value">{{vat_amount}}</td></tr>
       <tr><td class="label">هزینه توزین:</td><td class="value">۰</td></tr>
       <tr><td class="label">هزینه حمل:</td><td class="value">{{freight_amount}}</td></tr>
