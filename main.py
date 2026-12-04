@@ -1967,7 +1967,7 @@ def main():
     child = MineralScaleWindow("office" if office_mode else "scale")
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
-    subwindow.setFixedSize(1000, 660)
+    subwindow.setFixedSize(1020, 690)
     child.show()
     subwindow.show()
     parent.show()
