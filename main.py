@@ -880,19 +880,19 @@ table { border-collapse:collapse; table-layout:fixed; }
 .goods .gross,.goods .tare,.goods .net { width:14%; }
 .goods .unit { width:12%; }
 .goods .amount { width:14%; }
-.under-table { width:100%; height:39mm; margin-top:0; direction:ltr; }
+.under-table { width:100%; height:36mm; margin-top:0; direction:ltr; }
 .under-table td { vertical-align:top; }
 .financial-area { width:28%; direction:rtl; }
 .financial { width:100%; direction:rtl; }
-.financial td { border:1px solid #222; height:7.5mm; padding:.5mm .7mm; font-size:7.1pt; vertical-align:middle; }
+.financial td { border:1px solid #222; height:7mm; padding:.4mm .7mm; font-size:7.1pt; vertical-align:middle; }
 .financial .label { width:55%; text-align:right; }
 .financial .value { width:45%; text-align:center; }
 .notes-area { width:72%; direction:rtl; text-align:right; padding:1mm 1.5mm 0 1mm; font-size:7.1pt; line-height:1.8; }
 .notes-area div { white-space:nowrap; }
 .signature { width:100%; height:7mm; direction:ltr; }
 .signature td { border-top:1px solid #222; text-align:center; vertical-align:middle; font-size:7pt; direction:rtl; }
-.standard-line { display:flex; align-items:center; justify-content:flex-start; gap:1.5mm; direction:rtl; margin-top:.4mm; }
-.standard-emblem { width:8mm; height:8mm; border:1px solid #333; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:bold; font-size:5.5pt; line-height:1; text-align:center; }
+.standard-line { direction:rtl; margin-top:.4mm; white-space:nowrap; }
+.standard-mark { display:inline-block; border:1px solid #333; padding:.2mm .8mm; font-size:6pt; font-weight:bold; margin-left:1mm; }
 .standard-number { font-weight:bold; letter-spacing:.3px; }
 </style></head><body>
 <div class="ticket-v3">
@@ -902,7 +902,7 @@ table { border-collapse:collapse; table-layout:fixed; }
 <td class="header-meta">شماره بارنامه: <b>{{case_number}}</b><br>تاریخ: <b>{{date_time}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>تلفن شرکت: <b>{{company_phone}}</b></td>
 </tr></table>
 <table class="info"><tr>
-<td class="info-left"><div>سازمان استاندارد ایران</div><div class="standard-line"><span class="standard-emblem">ISIRI</span><span>شماره پروانه: <b class="standard-number">{{standard_license}}</b></span></div></td>
+<td class="info-left"><div>سازمان استاندارد ایران</div><div class="standard-line"><span class="standard-mark">نشان استاندارد ایران</span><span>شماره پروانه: <b class="standard-number">{{standard_license}}</b></span></div></td>
 <td class="info-center">ساعت صدور: <b>{{issue_time}}</b><br>نام راننده: <b>{{driver_name}}</b>&nbsp;&nbsp; تلفن راننده: <b>{{driver_phone}}</b><br>مقصد: <b>{{destination}}</b></td>
 <td class="info-right">تحویل گیرنده: <b>{{customer_name}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></td>
 </tr></table>
