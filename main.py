@@ -964,28 +964,31 @@ table { width:100%; border-collapse:collapse; table-layout:fixed; }
         values_top = "".join([cell("td","item",values["product_name"]),cell("td","weight",values["gross_weight"]),cell("td","weight",values["tare_weight"]),cell("td","weight",values["net_weight"]),cell("td","unit",""),cell("td","money","")])
         header_full = "".join([cell("th","item","نام کالا"),cell("th","weight","وزن با بار"),cell("th","weight","وزن خالی"),cell("th","weight","وزن خالص"),cell("th","unit","فی هر تن"),cell("th","money","مبلغ به ریال")])
         values_full = "".join([cell("td","item",values["product_name"]),cell("td","weight",values["gross_weight"]),cell("td","weight",values["tare_weight"]),cell("td","weight",values["net_weight"]),cell("td","unit",values["unit_price"]),cell("td","money",values["amount_without_vat"])])
-        blank_rows = "".join("<tr><td class='value'>&nbsp;</td><td class='label'>&nbsp;</td></tr>" for _ in range(5))
+        blank_rows = "".join("<tr><td class='label'>&nbsp;</td><td class='value'>&nbsp;</td></tr>" for _ in range(5))
         financial_rows = "".join([
-            "<tr><td class='value'>" + values["vat_amount"] + "</td><td class='label'>ارزش افزوده:</td></tr>",
-            "<tr><td class='value'>" + values["weighing_fee"] + "</td><td class='label'>هزینه توزین:</td></tr>",
-            "<tr><td class='value'>" + values["freight_amount"] + "</td><td class='label'>هزینه حمل:</td></tr>",
-            "<tr><td class='value'>" + values["total_amount"] + "</td><td class='label'>مبلغ کل:</td></tr>",
-            "<tr><td class='value'>" + values["amount_without_vat"] + "</td><td class='label'>ارزش کالا:</td></tr>",
+            "<tr><td class='label'>ارزش افزوده:</td><td class='value'>" + values["vat_amount"] + "</td></tr>",
+            "<tr><td class='label'>هزینه توزین:</td><td class='value'>" + values["weighing_fee"] + "</td></tr>",
+            "<tr><td class='label'>هزینه حمل:</td><td class='value'>" + values["freight_amount"] + "</td></tr>",
+            "<tr><td class='label'>مبلغ کل:</td><td class='value'>" + values["total_amount"] + "</td></tr>",
+            "<tr><td class='label'>ارزش کالا:</td><td class='value'>" + values["amount_without_vat"] + "</td></tr>",
         ])
+        start = template.find('<div class="ticket-v2">')
+        close_body = template.rfind("</body>")
+        if start < 0 or close_body < start:
+            return template
+        prefix = template[:start]
+        suffix = template[close_body:]
+        ticket_source = template[start:template.find("</div></body></html>", start) + len("</div>")]
         copies = []
         for index in range(3):
-            block = template
+            block = ticket_source
             block = block.replace("{{PRODUCT_HEADERS}}", header_top if index == 0 else header_full)
             block = block.replace("{{PRODUCT_VALUES}}", values_top if index == 0 else values_full)
             block = block.replace("{{FINANCIAL_ROWS}}", blank_rows if index == 0 else financial_rows)
             for key, value in values.items():
                 block = block.replace("{{" + key + "}}", html_lib.escape(str(value)))
-            start = block.find('<div class="ticket-v2">')
-            end = block.find("</div></body></html>", start)
-            if start >= 0 and end >= 0:
-                ticket = block[start:end + len("</div>")]
-                copies.append(ticket)
-        return "<!doctype html><html lang='fa' dir='rtl'><head><meta charset='utf-8'></head><body>" + "".join(copies) + "</body></html>"
+            copies.append(block)
+        return prefix + "".join(copies) + suffix
 
     def open_print_template_editor(self):
         dialog = QDialog(self)
