@@ -854,7 +854,7 @@ class MineralScaleWindow(QMainWindow):
 * { box-sizing:border-box; }
 html, body { margin:0; padding:0; direction:rtl; font-family:Tahoma,Arial,sans-serif; color:#111; }
 body { font-size:8.2pt; }
-.ticket { height:94mm; border:1.15px solid #222; margin:0 0 2mm; padding:1.3mm 1.5mm; page-break-inside:avoid; overflow:hidden; }
+.ticket { height:92mm; border:1.15px solid #222; margin:0 0 2mm; padding:1.3mm 1.5mm; page-break-inside:avoid; overflow:hidden; }
 .head { height:24mm; border-bottom:1px solid #222; display:grid; grid-template-columns:29mm 1fr 47mm; align-items:center; gap:2mm; }
 .logo { width:27mm; height:22mm; background-image:url('11.png'); background-repeat:no-repeat; background-size:240mm auto; background-position:left top; }
 .brand { text-align:center; font-size:13pt; font-weight:bold; line-height:1.6; }
@@ -872,7 +872,7 @@ body { font-size:8.2pt; }
 .goods .blank { width:10%; }
 .lower { display:grid; grid-template-columns:27% 73%; height:43mm; }
 .financial { border-collapse:collapse; width:100%; table-layout:fixed; }
-.financial td { border:1px solid #333; padding:1mm; height:8.6mm; text-align:right; }
+.financial td { border:1px solid #333; padding:1mm; height:7.1mm; text-align:right; }
 .financial td:first-child { width:43%; text-align:center; }
 .notes { border:1px solid #333; border-right:0; padding:1.2mm 2mm; text-align:right; line-height:1.75; font-size:8pt; }
 .notes .site { margin-top:1mm; }
@@ -904,7 +904,7 @@ body { font-size:8.2pt; }
   </tr></tbody></table>
   <div class="lower">
     <table class="financial"><tbody>
-      <tr><td class="label">فی هر تن:</td><td class="value">{{unit_price}}</td></tr>
+      <tr><td class="label">مبلغ به ریال:</td><td class="value">{{amount_without_vat}}</td></tr>\n      <tr><td class="label">فی هر تن:</td><td class="value">{{unit_price}}</td></tr>
       <tr><td class="label">ارزش افزوده:</td><td class="value">{{vat_amount}}</td></tr>
       <tr><td class="label">هزینه توزین:</td><td class="value">۰</td></tr>
       <tr><td class="label">هزینه حمل:</td><td class="value">{{freight_amount}}</td></tr>
@@ -1006,7 +1006,7 @@ body { font-size:8.2pt; }
         preview.setZoomMode(QPrintPreviewWidget.FitInView)
         editor = QPlainTextEdit()
         editor.setLineWrapMode(QPlainTextEdit.NoWrap)
-        template = get_setting("invoice_print_template", "") or self.default_print_template()
+        template = get_setting("invoice_print_template", "") or self.default_print_template()\n        if "reference-a4-v1" not in template:\n            template = self.default_print_template()
         editor.setPlainText(template)
         splitter.addWidget(preview)
         splitter.addWidget(editor)
