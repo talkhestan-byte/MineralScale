@@ -856,31 +856,31 @@ class MineralScaleWindow(QMainWindow):
 html,body { margin:0; padding:0; direction:rtl; font-family:Tahoma,Arial,sans-serif; color:#111; }
 body { font-size:7.7pt; }
 .ticket-reference { width:100%; height:93mm; border:1.15px solid #222; margin:0 0 1.5mm 0; padding:1.1mm 1.3mm; overflow:hidden; page-break-inside:avoid; }
-.head { height:23mm; border-bottom:1px solid #222; display:grid; grid-template-columns:29mm 1fr 48mm; align-items:center; gap:1mm; }
-.logo { width:27mm; height:21mm; background-image:url('11.png'); background-repeat:no-repeat; background-size:160mm auto; background-position:left top; }
+.head { height:21mm; border-bottom:1px solid #222; display:grid; grid-template-columns:29mm 1fr 48mm; align-items:center; gap:1mm; }
+.logo { width:27mm; height:21mm; background-image:url('11.png'); background-repeat:no-repeat; background-size:240mm auto; background-position:left top; }
 .brand { text-align:center; font-size:12.5pt; font-weight:bold; line-height:1.55; white-space:nowrap; }
 .brand .subtitle { font-size:10pt; }
 .brand .license { font-size:7.4pt; font-weight:normal; margin-top:1mm; }
 .headmeta { font-size:7.6pt; line-height:1.85; text-align:right; }
-.info { height:11.5mm; border-bottom:1px solid #222; display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center; font-size:7.5pt; }
+.info { height:9.5mm; border-bottom:1px solid #222; display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center; font-size:7.5pt; }
 .info div { padding:.5mm 1mm; line-height:1.75; }
 .info b { font-size:8.2pt; }
 .goods { width:100%; border-collapse:collapse; table-layout:fixed; }
-.goods th,.goods td { border:1px solid #333; text-align:center; padding:1mm .5mm; height:8.2mm; }
+.goods th,.goods td { border:1px solid #333; text-align:center; padding:1mm .5mm; height:7mm; }
 .goods th { font-weight:bold; }
 .goods .name { width:32%; }
 .goods .weight { width:16%; }
 .goods .price { width:18%; }
 .goods .amount { width:18%; }
-.lower { display:grid; grid-template-columns:28% 72%; height:42mm; }
+.lower { display:grid; grid-template-columns:28% 72%; height:37mm; }
 .financial { border-collapse:collapse; width:100%; height:100%; table-layout:fixed; }
-.financial td { border:1px solid #333; padding:.5mm .8mm; height:7mm; text-align:right; white-space:nowrap; }
+.financial td { border:1px solid #333; padding:.5mm .8mm; height:6.15mm; text-align:right; white-space:nowrap; }
 .financial .label { width:48%; text-align:right; }
 .financial .value { width:52%; text-align:center; direction:ltr; }
-.notes { border:1px solid #333; border-right:0; padding:1mm 1.6mm; text-align:right; line-height:1.72; font-size:7.5pt; }
+.notes { border:1px solid #333; border-right:0; padding:1mm 1.6mm; text-align:right; line-height:1.55; font-size:6.8pt; }
 .notes .site { margin-top:.5mm; }
-.sign { display:flex; justify-content:space-around; border-top:1px solid #333; height:7mm; align-items:center; font-size:7.5pt; }
-.copy-no-finance .financial .label,.copy-no-finance .financial .value { color:transparent; }
+.sign { display:flex; justify-content:space-around; border-top:1px solid #333; height:6mm; align-items:center; font-size:7.5pt; }
+.copy-no-finance .financial .label,.copy-no-finance .financial .value,.copy-no-finance .goods .price,.copy-no-finance .goods .amount { color:transparent; }
 .copy-no-finance .financial td { height:7mm; }
 @media print { .ticket-reference { break-inside:avoid; } }
 </style></head><body>
