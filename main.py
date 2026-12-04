@@ -850,43 +850,76 @@ class MineralScaleWindow(QMainWindow):
         return """<!doctype html>
 <html lang="fa" dir="rtl">
 <head><meta charset="utf-8"><style>
-@page { size: A4; margin: 8mm; }
-body { direction:rtl; font-family:Tahoma,Arial; color:#172033; font-size:10pt; }
-.ticket { border:1.5px solid #26384d; padding:10px 12px; margin:0 0 8px; page-break-inside:avoid; }
-.header { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #26384d; padding-bottom:7px; }
-.company { font-size:16pt; font-weight:bold; text-align:center; }
-.title { text-align:center; font-size:13pt; font-weight:bold; margin-top:4px; }
-.copy { font-size:9pt; border:1px solid #8290a2; padding:2px 8px; border-radius:4px; }
-.meta { display:grid; grid-template-columns:1fr 1fr; gap:4px 14px; margin:8px 0; }
-.meta div { padding:3px 4px; border-bottom:1px dotted #aab4c1; }
-table { width:100%; border-collapse:collapse; margin:7px 0; }
-th,td { border:1px solid #58677a; padding:6px; text-align:center; }
-th { background:#e9eef5; }
-.details { border:1px solid #8794a5; min-height:65px; padding:7px; margin-top:7px; }
-.total { font-size:13pt; font-weight:bold; color:#123e68; }
-.signatures { display:flex; justify-content:space-around; margin-top:22px; min-height:45px; }
-.small { font-size:8pt; color:#475569; }
+@page { size:A4 portrait; margin:5mm; }
+* { box-sizing:border-box; }
+html, body { margin:0; padding:0; direction:rtl; font-family:Tahoma,Arial,sans-serif; color:#111; }
+body { font-size:8.2pt; }
+.ticket { height:94mm; border:1.15px solid #222; margin:0 0 2mm; padding:1.3mm 1.5mm; page-break-inside:avoid; overflow:hidden; }
+.head { height:24mm; border-bottom:1px solid #222; display:grid; grid-template-columns:29mm 1fr 47mm; align-items:center; gap:2mm; }
+.logo { width:27mm; height:22mm; background-image:url('11.png'); background-repeat:no-repeat; background-size:240mm auto; background-position:left top; }
+.brand { text-align:center; font-size:13pt; font-weight:bold; line-height:1.6; }
+.brand .subtitle { font-size:10pt; }
+.brand .license { font-size:8pt; font-weight:normal; margin-top:1mm; }
+.headmeta { font-size:8pt; line-height:1.85; text-align:right; }
+.info { height:12mm; border-bottom:1px solid #222; display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center; font-size:8pt; }
+.info div { padding:1mm; }
+.info b { font-size:9pt; }
+.goods { width:100%; border-collapse:collapse; table-layout:fixed; margin-top:0; }
+.goods th,.goods td { border:1px solid #333; text-align:center; padding:1.4mm .8mm; height:10mm; }
+.goods th { font-weight:bold; }
+.goods .name { width:32%; }
+.goods .weight { width:16%; }
+.goods .blank { width:10%; }
+.lower { display:grid; grid-template-columns:27% 73%; height:43mm; }
+.financial { border-collapse:collapse; width:100%; table-layout:fixed; }
+.financial td { border:1px solid #333; padding:1mm; height:8.6mm; text-align:right; }
+.financial td:first-child { width:43%; text-align:center; }
+.notes { border:1px solid #333; border-right:0; padding:1.2mm 2mm; text-align:right; line-height:1.75; font-size:8pt; }
+.notes .site { margin-top:1mm; }
+.sign { display:flex; justify-content:space-around; border-top:1px solid #333; height:9mm; align-items:center; font-size:8pt; }
+.copy-no-finance .financial .value { color:transparent; }
+.copy-no-finance .financial td { height:8.6mm; }
+.copy-no-finance .financial td:first-child { color:transparent; }
+.copy-no-finance .financial { visibility:visible; }
+.copy-no-finance .financial td { border-color:#333; }
+@media print { .ticket { break-inside:avoid; } }
 </style></head><body>
 <div class="ticket">
-  <div class="header"><div>{{company_name}}<div class="small">{{company_phone}}</div></div>
-    <div><div class="company">برگ توزین و بارنامه</div><div class="small">شماره مجوز: {{standard_license_number}}</div></div>
-    <div class="copy">{{copy_label}}</div></div>
-  <div class="meta">
-    <div>شماره بارنامه: <b>{{case_number}}</b></div><div>تاریخ و ساعت: <b>{{date_time}}</b></div>
-    <div>مشتری: <b>{{customer_name}}</b></div><div>کد مشتری: <b>{{customer_code}}</b></div>
-    <div>شماره خودرو: <b>{{vehicle_plate}}</b></div><div>نوع فروش: <b>{{sale_type}}</b></div>
-    <div>نام راننده: <b>{{driver_name}}</b></div><div>تلفن راننده: <b>{{driver_phone}}</b></div>
-    <div>مقصد: <b>{{destination}}</b></div><div>نوع حمل: <b>{{freight_type}}</b></div>
+  <div class="head">
+    <div class="logo"></div>
+    <div class="brand">شرکت تعاونی معدنی زرین ماسه<div class="subtitle">برگ توزین</div>
+      <div class="license">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی ۱۰۰۰۱۵۱۷</div>
+    </div>
+    <div class="headmeta">شماره بارنامه: <b>{{case_number}}</b><br>تاریخ: <b>{{date_time}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>تلفن شرکت: <b>{{company_phone}}</b></div>
   </div>
-  <table><thead><tr><th>نام کالا</th><th>وزن پر</th><th>وزن خالی</th><th>وزن خالص</th><th>مقدار (تن)</th></tr></thead>
-  <tbody><tr><td>{{product_name}}</td><td>{{gross_weight}}</td><td>{{tare_weight}}</td><td>{{net_weight}}</td><td>{{quantity_ton}}</td></tr></tbody></table>
-  <table><tbody>
-    <tr><th>قیمت هر تن</th><td>{{unit_price}}</td><th>مبلغ کالا</th><td>{{amount_without_vat}}</td></tr>
-    <tr><th>ارزش افزوده</th><td>{{vat_amount}}</td><th>کرایه حمل</th><td>{{freight_amount}}</td></tr>
-    <tr><th>تخفیف</th><td>{{discount_amount}}</td><th>مبلغ کل</th><td class="total">{{total_amount}} {{currency}}</td></tr>
-  </tbody></table>
-  <div class="details"><b>مشخصات و توضیحات کالا:</b><br>{{description}}</div>
-  <div class="signatures"><div>امضای راننده</div><div>مهر و امضای باسکول</div><div>امضای خریدار</div></div>
+  <div class="info">
+    <div>تحویل گیرنده: <b>{{customer_name}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></div>
+    <div>ساعت صدور: <b>{{issue_time}}</b><br>نام راننده: <b>{{driver_name}}</b></div>
+    <div>تلفن راننده: <b>{{driver_phone}}</b><br>مقصد: <b>{{destination}}</b></div>
+  </div>
+  <table class="goods"><thead><tr>
+    <th class="name">نام کالا</th><th class="weight">وزن با بار</th><th class="weight">وزن خالی</th><th class="weight">وزن خالص</th><th class="blank"></th><th class="blank"></th>
+  </tr></thead><tbody><tr>
+    <td>{{product_name}}</td><td>{{gross_weight}}</td><td>{{tare_weight}}</td><td>{{net_weight}}</td><td></td><td></td>
+  </tr></tbody></table>
+  <div class="lower">
+    <table class="financial"><tbody>
+      <tr><td class="label">فی هر تن:</td><td class="value">{{unit_price}}</td></tr>
+      <tr><td class="label">ارزش افزوده:</td><td class="value">{{vat_amount}}</td></tr>
+      <tr><td class="label">هزینه توزین:</td><td class="value">۰</td></tr>
+      <tr><td class="label">هزینه حمل:</td><td class="value">{{freight_amount}}</td></tr>
+      <tr><td class="label">مبلغ کل:</td><td class="value">{{total_amount}} {{currency}}</td></tr>
+    </tbody></table>
+    <div class="notes">
+      <div>مدول نرمی سیلیکا: ۲/۹۵</div>
+      <div>درصد فضای خالی غیر متراکم: ۲۵</div>
+      <div>استفاده از این سنگدانه برای ساخت بتن مسلح ممنوع نیست</div>
+      <div>استفاده از این سنگدانه برای ساخت بتن در معرض سایش ممنوع است</div>
+      <div>استفاده از این سنگدانه برای ساخت بتن روار یا بتن‌ریزی با پاشیدن و آب‌شدگی در پی ممنوع نیست</div>
+      <div class="site">نشانی: کیلومتر ۵ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}&nbsp;&nbsp; حداکثر درصد رطوبت: ۰/۵</div>
+    </div>
+  </div>
+  <div class="sign"><span>امضا خریدار</span><span>کاربر باسکول</span><span>امضای راننده</span></div>
 </div></body></html>"""
 
     def render_print_template(self, case_data, template):
@@ -910,7 +943,9 @@ th { background:#e9eef5; }
             "standard_license_number": get_setting("standard_license_number", ""),
             "copy_label": "نسخه مشتری",
             "case_number": case_data.get("case_number", ""),
-            "date_time": datetime.now().strftime("%Y/%m/%d  %H:%M"),
+            "date_time": datetime.now().strftime("%Y/%m/%d"),
+            "issue_time": datetime.now().strftime("%H:%M"),
+            "operator_name": "کاربر باسکول",
             "customer_name": customer.get("name", ""),
             "customer_code": customer.get("code", ""),
             "vehicle_plate": vehicle.get("plate", ""),
@@ -936,7 +971,7 @@ th { background:#e9eef5; }
         rendered = template
         for key, value in values.items():
             rendered = rendered.replace("{{" + key + "}}", html_lib.escape(str(value)))
-        # الگوی پیش‌فرض سه نسخه مشابه برگه توزین را مطابق نمونه چاپ می‌کند.
+        # سه نسخه روی یک برگه A4؛ نسخه اول بدون مقادیر مالی، دو نسخه بعدی کامل.
         ticket_start = rendered.find('<div class="ticket">')
         ticket_end = rendered.rfind("</div></body></html>")
         if ticket_start >= 0 and ticket_end > ticket_start:
@@ -944,8 +979,11 @@ th { background:#e9eef5; }
             ticket_block = rendered[ticket_start:ticket_end + len("</div>")]
             suffix = rendered[ticket_end + len("</div>"):]
             copies = []
-            for label in ("نسخه خریدار", "نسخه باسکول", "نسخه حسابداری"):
-                copies.append(ticket_block.replace("نسخه مشتری", label))
+            for index in range(3):
+                block = ticket_block
+                if index == 0:
+                    block = block.replace('class="ticket"', 'class="ticket copy-no-finance"', 1)
+                copies.append(block)
             rendered = prefix + "".join(copies) + suffix
         return rendered
 
