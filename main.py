@@ -1006,7 +1006,9 @@ body { font-size:8.2pt; }
         preview.setZoomMode(QPrintPreviewWidget.FitInView)
         editor = QPlainTextEdit()
         editor.setLineWrapMode(QPlainTextEdit.NoWrap)
-        template = get_setting("invoice_print_template", "") or self.default_print_template()\n        if "reference-a4-v1" not in template:\n            template = self.default_print_template()
+        template = get_setting("invoice_print_template", "") or self.default_print_template()
+        if "reference-a4-v1" not in template:
+            template = self.default_print_template()
         editor.setPlainText(template)
         splitter.addWidget(preview)
         splitter.addWidget(editor)
