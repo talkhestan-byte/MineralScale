@@ -917,6 +917,7 @@ th { background:#e9eef5; }
             "company_name": get_setting("company_name", "") or "نام شرکت",
             "company_phone": get_setting("company_phone", ""),
             "standard_license_number": get_setting("standard_license_number", ""),
+            "copy_label": "نسخه مشتری",
             "case_number": case_data.get("case_number", ""),
             "date_time": datetime.now().strftime("%Y/%m/%d  %H:%M"),
             "customer_name": customer.get("name", ""),
@@ -944,6 +945,17 @@ th { background:#e9eef5; }
         rendered = template
         for key, value in values.items():
             rendered = rendered.replace("{{" + key + "}}", html_lib.escape(str(value)))
+        # الگوی پیش‌فرض سه نسخه مشابه برگه توزین را مطابق نمونه چاپ می‌کند.
+        ticket_start = rendered.find('<div class="ticket">')
+        ticket_end = rendered.rfind("</div></body></html>")
+        if ticket_start >= 0 and ticket_end > ticket_start:
+            prefix = rendered[:ticket_start]
+            ticket_block = rendered[ticket_start:ticket_end + len("</div>")]
+            suffix = rendered[ticket_end + len("</div>"):]
+            copies = []
+            for label in ("نسخه خریدار", "نسخه باسکول", "نسخه حسابداری"):
+                copies.append(ticket_block.replace("نسخه مشتری", label))
+            rendered = prefix + "".join(copies) + suffix
         return rendered
 
     def open_print_template_editor(self):
