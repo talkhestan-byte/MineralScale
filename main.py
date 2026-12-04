@@ -848,73 +848,68 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.critical(self, "خطا در ثبت فاکتور", str(exc))
 
     def default_print_template(self):
+        logo_data = "iVBORw0KGgoAAAANSUhEUgAAALcAAACiCAAAAAAmHgNrAAADEElEQVR42u2b246kMAxEUxH//8u1Tzvi0gQ7hFDudp56JMQcTPkSO4Al5KoluZM7uZP7t7mXgfdC4er39bqTOkDPf3pk8W17d7+mDnYRfQNR/dJJvgwSJ/xKxfFv3vFL4r6798Kzm5uv+KUbXCCecI0OI7mGX5LFlbF04gl9qVaoPqErcyvVVR5wqXrQAa5Vx9rBxepvM7javsEKLrffMSZMvX0aTQYX3F+awBX3xQypE1ulIsltUEr2feYaXNTejOyXEbkZ295InWgIJe09V+Bp70EFk3EtJSZ46mTuq0l7z12LBga9/rsIU7eSfep7bjivErpAzl3nGBwbtVCde/0A6CJ/XyfrGaDdQxXi99roseaua1iEml96J8Y3dbI/e9E4i7E5t4Cjnbka0l9rxXUeAvvXiv2Lxllq2V55chmsXYhencCZqo1JhbPml7Q9GcwG6J9fYvyDoOcGs+aXo44fGjPm1LzDze+TJ/0fV9pBpXof9MaboM2ynfNLDBEKB0gi2hww7Ny1b36JG0Fk2qHmWp53zCcMnn2IuQav3sDZlhR/3N6XNqyly+Cv1zO166ZwYOGewU3cgz8uabbPjL01mOrBv02eZYtnsQ4e8tk6RKDzU1bt3SjdaTQMEHgtA8A55JJROoGRxGBJnm0Zuh/ng/81uhg4NkFOGiUD7Nu806e4gRf97QMGrTpZfSKBIrrqhRMhEre/ratSf29mAIjDvesOIwz3LuTKkVdrihMjX5oZ8dgNZgDuT83H177SdNaxJ8UH1Lk7ClCZ/bwiuW2/w6DcemvRdDsPNyLZO/uxyf178UQ4cDe4GUsnTH0n9zdzzxzvpL2Tezp3IIF/l04QjJthwL8tniAWN6OA14C1d1vfiMUdRCmteIJQ3AwBXpvb4ljzYgbQytWcWxX8cs7d8W3ki/FEenZZynmfjTiExEmpFKa8DcsJuq46YNg7oo9bxiPp0HcpqoNLy75BGPxqPq8avxeDuhTRwbnBYZT64LgLphCN584+RHInd3Ind3Ind3Ind3Ind3In9/Nb1n/1gLFjAzCahwAAAABJRU5ErkJggg=="
         return """<!doctype html>
-<html lang="fa" dir="rtl">
-<head><meta charset="utf-8"><style>
-@page { size:A4 portrait; margin:3mm 4mm; }
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><style>
+@page { size:A4 portrait; margin:4mm; }
 * { box-sizing:border-box; }
 html,body { margin:0; padding:0; direction:rtl; font-family:Tahoma,Arial,sans-serif; color:#111; }
-body { font-size:7.7pt; }
-.ticket-reference { width:100%; height:93mm; border:1.15px solid #222; margin:0 0 1.5mm 0; padding:1.1mm 1.3mm; overflow:hidden; page-break-inside:avoid; }
-.head { height:21mm; border-bottom:1px solid #222; display:grid; grid-template-columns:29mm 1fr 48mm; align-items:center; gap:1mm; }
-.logo { width:27mm; height:21mm; background-image:url('11.png'); background-repeat:no-repeat; background-size:240mm auto; background-position:left top; }
-.brand { text-align:center; font-size:12.5pt; font-weight:bold; line-height:1.55; white-space:nowrap; }
-.brand .subtitle { font-size:10pt; }
-.brand .license { font-size:7.4pt; font-weight:normal; margin-top:1mm; }
-.headmeta { font-size:7.6pt; line-height:1.85; text-align:right; }
-.info { height:9.5mm; border-bottom:1px solid #222; display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center; font-size:7.5pt; }
-.info div { padding:.5mm 1mm; line-height:1.75; }
-.info b { font-size:8.2pt; }
-.goods { width:100%; border-collapse:collapse; table-layout:fixed; }
-.goods th,.goods td { border:1px solid #333; text-align:center; padding:1mm .5mm; height:7mm; }
-.goods th { font-weight:bold; }
-.goods .name { width:32%; }
-.goods .weight { width:16%; }
-.goods .price { width:18%; }
-.goods .amount { width:18%; }
-.lower { display:grid; grid-template-columns:28% 72%; height:37mm; }
-.financial { border-collapse:collapse; width:100%; height:100%; table-layout:fixed; }
-.financial td { border:1px solid #333; padding:.5mm .8mm; height:6.15mm; text-align:right; white-space:nowrap; }
-.financial .label { width:48%; text-align:right; }
-.financial .value { width:52%; text-align:center; direction:ltr; }
-.notes { border:1px solid #333; border-right:0; padding:1mm 1.6mm; text-align:right; line-height:1.55; font-size:6.8pt; }
-.notes .site { margin-top:.5mm; }
-.sign { display:flex; justify-content:space-around; border-top:1px solid #333; height:6mm; align-items:center; font-size:7.5pt; }
-.copy-no-finance .financial .label,.copy-no-finance .financial .value,.copy-no-finance .goods .price,.copy-no-finance .goods .amount { color:transparent; }
-.copy-no-finance .financial td { height:7mm; }
-@media print { .ticket-reference { break-inside:avoid; } }
+body { font-size:7.2pt; }
+.ticket-v2 { width:100%; height:94mm; border:1px solid #222; margin:0 0 1.2mm; padding:1mm; overflow:hidden; page-break-inside:avoid; }
+table { width:100%; border-collapse:collapse; table-layout:fixed; }
+.head { height:22mm; }
+.head td { vertical-align:middle; border-bottom:1px solid #333; }
+.meta { width:28%; text-align:right; font-size:7pt; line-height:1.8; padding-right:1mm; }
+.brand-cell { width:53%; text-align:center; }
+.logo-cell { width:19%; text-align:center; }
+.logo { width:27mm; height:22mm; }
+.brand { font-size:12pt; font-weight:bold; line-height:1.5; }
+.subtitle { font-size:10pt; font-weight:bold; }
+.license { font-size:7pt; font-weight:normal; }
+.info { height:12mm; }
+.info td { border-bottom:1px solid #333; padding:.5mm; font-size:7pt; line-height:1.7; vertical-align:middle; }
+.info-right { width:31%; text-align:right; }
+.info-mid { width:43%; text-align:center; }
+.info-left { width:26%; text-align:center; }
+.goods th,.goods td { border:1px solid #333; text-align:center; padding:.5mm .2mm; }
+.goods th { height:8mm; font-size:7.2pt; }
+.goods td { height:9mm; font-size:7.2pt; }
+.item { width:31%; } .weight { width:14%; } .unit { width:16%; } .money { width:17%; }
+.lower { height:37mm; }
+.lower td { vertical-align:top; }
+.notes { width:72%; border:1px solid #333; padding:1mm 1.3mm; text-align:right; font-size:7pt; line-height:1.72; }
+.notes div { white-space:nowrap; }
+.fin-wrap { width:28%; }
+.financial td { border:1px solid #333; height:7.2mm; padding:.4mm; font-size:7pt; vertical-align:middle; }
+.financial .label { width:53%; text-align:right; }
+.financial .value { width:47%; text-align:center; }
+.sign { height:7mm; }
+.sign td { border-top:1px solid #333; text-align:center; vertical-align:middle; font-size:7pt; }
 </style></head><body>
-<div class="ticket-reference">
- <div class="head"><div class="logo"></div>
-  <div class="brand">{{company_name}}<div class="subtitle">برگ توزین</div><div class="license">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی ۱۰۰۰۱۵۱۷</div></div>
-  <div class="headmeta">شماره بارنامه: <b>{{case_number}}</b><br>تاریخ: <b>{{date_time}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>تلفن شرکت: <b>{{company_phone}}</b></div>
- </div>
- <div class="info">
-  <div>تحویل گیرنده: <b>{{customer_name}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></div>
-  <div>ساعت صدور: <b>{{issue_time}}</b><br>نام راننده: <b>{{driver_name}}</b></div>
-  <div>تلفن راننده: <b>{{driver_phone}}</b><br>مقصد: <b>{{destination}}</b></div>
- </div>
- <table class="goods"><thead><tr><th class="name">نام کالا</th><th class="weight">وزن با بار</th><th class="weight">وزن خالی</th><th class="weight">وزن خالص</th><th class="price">فی هر تن</th><th class="amount">مبلغ به ریال</th></tr></thead>
- <tbody><tr><td>{{product_name}}</td><td>{{gross_weight}}</td><td>{{tare_weight}}</td><td>{{net_weight}}</td><td>{{unit_price}}</td><td>{{amount_without_vat}}</td></tr></tbody></table>
- <div class="lower">
-  <table class="financial"><tbody>
-   <tr><td class="label">مبلغ به ریال:</td><td class="value">{{amount_without_vat}}</td></tr>
-   <tr><td class="label">فی هر تن:</td><td class="value">{{unit_price}}</td></tr>
-   <tr><td class="label">ارزش افزوده:</td><td class="value">{{vat_amount}}</td></tr>
-   <tr><td class="label">هزینه توزین:</td><td class="value">{{weighing_fee}}</td></tr>
-   <tr><td class="label">هزینه حمل:</td><td class="value">{{freight_amount}}</td></tr>
-   <tr><td class="label">مبلغ کل:</td><td class="value">{{total_amount}}</td></tr>
-  </tbody></table>
-  <div class="notes">
-   <div>مدول نرمی سیلیکا: ۲/۹۵</div><div>درصد فضای خالی غیر متراکم: ۲۵</div>
-   <div>استفاده از این سنگدانه برای ساخت بتن مسلح ممنوع نیست</div>
-   <div>استفاده از این سنگدانه برای ساخت بتن در معرض سایش ممنوع است</div>
-   <div>استفاده از این سنگدانه برای ساخت بتن روار یا با پاشیدن و آب‌شدگی در پی ممنوع نیست</div>
-   <div class="site">نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}&nbsp;&nbsp; حداکثر درصد رطوبت: ۰/۵</div>
-  </div>
- </div>
- <div class="sign"><span>امضا خریدار: ........................</span><span>کاربر باسکول: {{operator_name}}</span><span>امضای راننده: ........................</span></div>
-</div></body></html>"""
+<div class="ticket-v2">
+<table class="head"><tr>
+<td class="meta">شماره بارنامه: <b>{{case_number}}</b><br>تاریخ: <b>{{date_time}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>تلفن شرکت: <b>{{company_phone}}</b></td>
+<td class="brand-cell"><div class="brand">شرکت تعاونی معدنی زرین ماسه</div><div class="subtitle">برگ توزین</div><div class="license">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی ۱۰۰۰۱۵۱۷</div></td>
+<td class="logo-cell"><img class="logo" src="data:image/png;base64,LOGODATA"></td>
+</tr></table>
+<table class="info"><tr>
+<td class="info-right">تحویل گیرنده: <b>{{customer_name}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></td>
+<td class="info-mid">ساعت صدور: <b>{{issue_time}}</b><br>نام راننده: <b>{{driver_name}}</b>&nbsp;&nbsp; تلفن راننده: <b>{{driver_phone}}</b><br>مقصد: <b>{{destination}}</b></td>
+<td class="info-left">سازمان استاندارد ایران<br>۸۸۱۳۵۸۵۸۸</td>
+</tr></table>
+<table class="goods"><tr>{{PRODUCT_HEADERS}}</tr><tr>{{PRODUCT_VALUES}}</tr></table>
+<table class="lower"><tr>
+<td class="notes">
+<div>مدول نرمی سیلیکا: ۲/۹۵</div>
+<div>درصد فضای خالی غیر متراکم: ۲۵</div>
+<div>استفاده از این سنگدانه برای ساخت بتن مسلح ممنوع نیست</div>
+<div>استفاده از این سنگدانه برای ساخت بتن در معرض سایش ممنوع است</div>
+<div>استفاده از این سنگدانه برای ساخت بتن روار یا با پاشیدن و آب‌شدگی در پی ممنوع نیست</div>
+<div>نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}&nbsp;&nbsp; حداکثر درصد رطوبت: ۰/۵</div>
+</td><td class="fin-wrap"><table class="financial">{{FINANCIAL_ROWS}}</table></td>
+</tr></table>
+<table class="sign"><tr><td>امضا خریدار: ........................</td><td>کاربر باسکول: {{operator_name}}</td></tr></table>
+</div></body></html>""".replace("LOGODATA", logo_data)
 
     def render_print_template(self, case_data, template):
         customer = case_data.get("customer", {}) or {}
@@ -946,10 +941,8 @@ body { font-size:7.7pt; }
             date_text, time_text = datetime.now().strftime("%Y/%m/%d"), datetime.now().strftime("%H:%M:%S")
 
         values = {
-            "company_name": get_setting("company_name", "") or "شرکت تعاونی معدنی زرین ماسه",
-            "company_phone": get_setting("company_phone", ""),
-            "case_number": case_data.get("case_number", ""),
-            "date_time": fa_digits(date_text), "issue_time": fa_digits(time_text),
+            "case_number": case_data.get("case_number", ""), "date_time": fa_digits(date_text),
+            "issue_time": fa_digits(time_text), "company_phone": get_setting("company_phone", ""),
             "operator_name": get_setting("operator_name", "کاربر"),
             "customer_name": customer.get("name", ""), "vehicle_plate": vehicle.get("plate", ""),
             "sale_type": "نقدی" if sale.get("sale_type") == "cash" else "اعتباری",
@@ -965,22 +958,34 @@ body { font-size:7.7pt; }
             "freight_amount": number(sale.get("freight_amount", 0)),
             "total_amount": number(sale.get("total_amount", 0)),
         }
-        rendered = template
-        for key, value in values.items():
-            rendered = rendered.replace("{{" + key + "}}", html_lib.escape(str(value)))
-        start = rendered.find('<div class="ticket-reference">')
-        end = rendered.rfind("</div></body></html>")
-        if start < 0 or end <= start:
-            return rendered
-        prefix, block = rendered[:start], rendered[start:end + len("</div>")]
-        suffix = rendered[end + len("</div>"):]
+        def cell(tag, css, text):
+            return "<" + tag + ' class="' + css + '">' + html_lib.escape(str(text)) + "</" + tag + ">"
+        header_top = "".join([cell("th","item","نام کالا"),cell("th","weight","وزن با بار"),cell("th","weight","وزن خالی"),cell("th","weight","وزن خالص"),cell("th","unit",""),cell("th","money","")])
+        values_top = "".join([cell("td","item",values["product_name"]),cell("td","weight",values["gross_weight"]),cell("td","weight",values["tare_weight"]),cell("td","weight",values["net_weight"]),cell("td","unit",""),cell("td","money","")])
+        header_full = "".join([cell("th","item","نام کالا"),cell("th","weight","وزن با بار"),cell("th","weight","وزن خالی"),cell("th","weight","وزن خالص"),cell("th","unit","فی هر تن"),cell("th","money","مبلغ به ریال")])
+        values_full = "".join([cell("td","item",values["product_name"]),cell("td","weight",values["gross_weight"]),cell("td","weight",values["tare_weight"]),cell("td","weight",values["net_weight"]),cell("td","unit",values["unit_price"]),cell("td","money",values["amount_without_vat"])])
+        blank_rows = "".join("<tr><td class='value'>&nbsp;</td><td class='label'>&nbsp;</td></tr>" for _ in range(5))
+        financial_rows = "".join([
+            "<tr><td class='value'>" + values["vat_amount"] + "</td><td class='label'>ارزش افزوده:</td></tr>",
+            "<tr><td class='value'>" + values["weighing_fee"] + "</td><td class='label'>هزینه توزین:</td></tr>",
+            "<tr><td class='value'>" + values["freight_amount"] + "</td><td class='label'>هزینه حمل:</td></tr>",
+            "<tr><td class='value'>" + values["total_amount"] + "</td><td class='label'>مبلغ کل:</td></tr>",
+            "<tr><td class='value'>" + values["amount_without_vat"] + "</td><td class='label'>ارزش کالا:</td></tr>",
+        ])
         copies = []
         for index in range(3):
-            current = block
-            if index == 0:
-                current = current.replace('class="ticket-reference"', 'class="ticket-reference copy-no-finance"', 1)
-            copies.append(current)
-        return prefix + "".join(copies) + suffix
+            block = template
+            block = block.replace("{{PRODUCT_HEADERS}}", header_top if index == 0 else header_full)
+            block = block.replace("{{PRODUCT_VALUES}}", values_top if index == 0 else values_full)
+            block = block.replace("{{FINANCIAL_ROWS}}", blank_rows if index == 0 else financial_rows)
+            for key, value in values.items():
+                block = block.replace("{{" + key + "}}", html_lib.escape(str(value)))
+            start = block.find('<div class="ticket-v2">')
+            end = block.find("</div></body></html>", start)
+            if start >= 0 and end >= 0:
+                ticket = block[start:end + len("</div>")]
+                copies.append(ticket)
+        return "<!doctype html><html lang='fa' dir='rtl'><head><meta charset='utf-8'></head><body>" + "".join(copies) + "</body></html>"
 
     def open_print_template_editor(self):
         dialog = QDialog(self)
@@ -1002,7 +1007,7 @@ body { font-size:7.7pt; }
         editor = QPlainTextEdit()
         editor.setLineWrapMode(QPlainTextEdit.NoWrap)
         template = get_setting("invoice_print_template", "") or self.default_print_template()
-        if "reference-a4-v1" not in template:
+        if "ticket-v2" not in template:
             template = self.default_print_template()
         editor.setPlainText(template)
         splitter.addWidget(preview)
@@ -1065,7 +1070,7 @@ body { font-size:7.7pt; }
             QMessageBox.information(self, "چاپ فاکتور", "ابتدا یک فاکتور ثبت کنید.")
             return
         template = get_setting("invoice_print_template", "") or self.default_print_template()
-        if "ticket-reference" not in template:
+        if "ticket-v2" not in template:
             template = self.default_print_template()
         html = self.render_print_template(case_data, template)
         printer = QPrinter(QPrinter.HighResolution)
