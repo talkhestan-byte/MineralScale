@@ -1065,6 +1065,8 @@ body { font-size:7.7pt; }
             QMessageBox.information(self, "چاپ فاکتور", "ابتدا یک فاکتور ثبت کنید.")
             return
         template = get_setting("invoice_print_template", "") or self.default_print_template()
+        if "ticket-reference" not in template:
+            template = self.default_print_template()
         html = self.render_print_template(case_data, template)
         printer = QPrinter(QPrinter.HighResolution)
         printer.setPaperSize(QPrinter.A4)
