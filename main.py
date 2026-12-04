@@ -850,65 +850,74 @@ class MineralScaleWindow(QMainWindow):
     def default_print_template(self):
         logo_data = "iVBORw0KGgoAAAANSUhEUgAAALcAAACiCAAAAAAmHgNrAAADEElEQVR42u2b246kMAxEUxH//8u1Tzvi0gQ7hFDudp56JMQcTPkSO4Al5KoluZM7uZP7t7mXgfdC4er39bqTOkDPf3pk8W17d7+mDnYRfQNR/dJJvgwSJ/xKxfFv3vFL4r6798Kzm5uv+KUbXCCecI0OI7mGX5LFlbF04gl9qVaoPqErcyvVVR5wqXrQAa5Vx9rBxepvM7javsEKLrffMSZMvX0aTQYX3F+awBX3xQypE1ulIsltUEr2feYaXNTejOyXEbkZ295InWgIJe09V+Bp70EFk3EtJSZ46mTuq0l7z12LBga9/rsIU7eSfep7bjivErpAzl3nGBwbtVCde/0A6CJ/XyfrGaDdQxXi99roseaua1iEml96J8Y3dbI/e9E4i7E5t4Cjnbka0l9rxXUeAvvXiv2Lxllq2V55chmsXYhencCZqo1JhbPml7Q9GcwG6J9fYvyDoOcGs+aXo44fGjPm1LzDze+TJ/0fV9pBpXof9MaboM2ynfNLDBEKB0gi2hww7Ny1b36JG0Fk2qHmWp53zCcMnn2IuQav3sDZlhR/3N6XNqyly+Cv1zO166ZwYOGewU3cgz8uabbPjL01mOrBv02eZYtnsQ4e8tk6RKDzU1bt3SjdaTQMEHgtA8A55JJROoGRxGBJnm0Zuh/ng/81uhg4NkFOGiUD7Nu806e4gRf97QMGrTpZfSKBIrrqhRMhEre/ratSf29mAIjDvesOIwz3LuTKkVdrihMjX5oZ8dgNZgDuT83H177SdNaxJ8UH1Lk7ClCZ/bwiuW2/w6DcemvRdDsPNyLZO/uxyf178UQ4cDe4GUsnTH0n9zdzzxzvpL2Tezp3IIF/l04QjJthwL8tniAWN6OA14C1d1vfiMUdRCmteIJQ3AwBXpvb4ljzYgbQytWcWxX8cs7d8W3ki/FEenZZynmfjTiExEmpFKa8DcsJuq46YNg7oo9bxiPp0HcpqoNLy75BGPxqPq8avxeDuhTRwbnBYZT64LgLphCN584+RHInd3Ind3Ind3Ind3Ind3In9/Nb1n/1gLFjAzCahwAAAABJRU5ErkJggg=="
         return """<!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><style>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><style>
 @page { size:A4 portrait; margin:4mm; }
 * { box-sizing:border-box; }
 html,body { margin:0; padding:0; direction:rtl; font-family:Tahoma,Arial,sans-serif; color:#111; }
-body { font-size:7.2pt; }
-.ticket-v2 { width:100%; height:94mm; border:1px solid #222; margin:0 0 1.2mm; padding:1mm; overflow:hidden; page-break-inside:avoid; }
-table { width:100%; border-collapse:collapse; table-layout:fixed; }
-.head { height:22mm; }
-.head td { vertical-align:middle; border-bottom:1px solid #333; }
-.meta { width:28%; text-align:right; font-size:7pt; line-height:1.8; padding-right:1mm; }
-.brand-cell { width:53%; text-align:center; }
-.logo-cell { width:19%; text-align:center; }
-.logo { width:27mm; height:22mm; }
-.brand { font-size:12pt; font-weight:bold; line-height:1.5; }
-.subtitle { font-size:10pt; font-weight:bold; }
-.license { font-size:7pt; font-weight:normal; }
-.info { height:12mm; }
-.info td { border-bottom:1px solid #333; padding:.5mm; font-size:7pt; line-height:1.7; vertical-align:middle; }
-.info-right { width:31%; text-align:right; }
-.info-mid { width:43%; text-align:center; }
-.info-left { width:26%; text-align:center; }
-.goods th,.goods td { border:1px solid #333; text-align:center; padding:.5mm .2mm; }
-.goods th { height:8mm; font-size:7.2pt; }
+body { font-size:7.1pt; }
+.ticket-v3 { width:100%; height:94mm; padding:1mm 1.2mm; margin:0 0 1.2mm; border:1px solid #222; overflow:hidden; page-break-inside:avoid; }
+table { border-collapse:collapse; table-layout:fixed; }
+.header { width:100%; height:22mm; direction:ltr; }
+.header td { vertical-align:middle; border-bottom:1px solid #222; }
+.header-logo { width:22%; text-align:left; direction:rtl; padding-left:1mm; }
+.company-logo { width:27mm; height:21mm; object-fit:contain; display:block; }
+.header-title { width:49%; text-align:center; direction:rtl; }
+.company-name { font-size:12pt; font-weight:bold; line-height:1.55; }
+.document-title { font-size:10pt; font-weight:bold; }
+.license-line { font-size:7pt; line-height:1.5; margin-top:.7mm; }
+.header-meta { width:29%; text-align:right; direction:rtl; font-size:7.1pt; line-height:1.8; padding-right:1mm; }
+.info { width:100%; height:12mm; direction:ltr; }
+.info td { border-bottom:1px solid #222; padding:.5mm .8mm; font-size:7pt; line-height:1.7; vertical-align:middle; direction:rtl; }
+.info-left { width:27%; text-align:center; }
+.info-center { width:43%; text-align:center; }
+.info-right { width:30%; text-align:right; }
+.goods { width:100%; margin-top:0; direction:rtl; }
+.goods th,.goods td { border:1px solid #222; text-align:center; padding:.6mm .3mm; }
+.goods th { height:8mm; font-size:7.2pt; font-weight:bold; }
 .goods td { height:9mm; font-size:7.2pt; }
-.item { width:31%; } .weight { width:14%; } .unit { width:16%; } .money { width:17%; }
-.lower { height:37mm; }
-.lower td { vertical-align:top; }
-.notes { width:72%; border:1px solid #333; padding:1mm 1.3mm; text-align:right; font-size:7pt; line-height:1.72; }
-.notes div { white-space:nowrap; }
-.fin-wrap { width:28%; }
-.financial td { border:1px solid #333; height:7.2mm; padding:.4mm; font-size:7pt; vertical-align:middle; }
-.financial .label { width:53%; text-align:right; }
-.financial .value { width:47%; text-align:center; }
-.sign { height:7mm; }
-.sign td { border-top:1px solid #333; text-align:center; vertical-align:middle; font-size:7pt; }
+.goods .item { width:32%; }
+.goods .gross,.goods .tare,.goods .net { width:14%; }
+.goods .unit { width:12%; }
+.goods .amount { width:14%; }
+.under-table { width:100%; height:39mm; margin-top:0; direction:ltr; }
+.under-table td { vertical-align:top; }
+.financial-area { width:28%; direction:rtl; }
+.financial { width:100%; direction:rtl; }
+.financial td { border:1px solid #222; height:7.5mm; padding:.5mm .7mm; font-size:7.1pt; vertical-align:middle; }
+.financial .label { width:55%; text-align:right; }
+.financial .value { width:45%; text-align:center; }
+.notes-area { width:72%; direction:rtl; text-align:right; padding:1mm 1.5mm 0 1mm; font-size:7.1pt; line-height:1.8; }
+.notes-area div { white-space:nowrap; }
+.signature { width:100%; height:7mm; direction:ltr; }
+.signature td { border-top:1px solid #222; text-align:center; vertical-align:middle; font-size:7pt; direction:rtl; }
+.standard-line { display:flex; align-items:center; justify-content:flex-start; gap:1.5mm; direction:rtl; margin-top:.4mm; }
+.standard-emblem { width:8mm; height:8mm; border:1px solid #333; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:bold; font-size:5.5pt; line-height:1; text-align:center; }
+.standard-number { font-weight:bold; letter-spacing:.3px; }
 </style></head><body>
-<div class="ticket-v2">
-<table class="head"><tr>
-<td class="meta">شماره بارنامه: <b>{{case_number}}</b><br>تاریخ: <b>{{date_time}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>تلفن شرکت: <b>{{company_phone}}</b></td>
-<td class="brand-cell"><div class="brand">شرکت تعاونی معدنی زرین ماسه</div><div class="subtitle">برگ توزین</div><div class="license">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی ۱۰۰۰۱۵۱۷</div></td>
-<td class="logo-cell"><img class="logo" src="data:image/png;base64,LOGODATA"></td>
+<div class="ticket-v3">
+<table class="header"><tr>
+<td class="header-logo"><img class="company-logo" src="data:image/png;base64,LOGODATA"></td>
+<td class="header-title"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="document-title">برگ توزین</div><div class="license-line">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی ۱۰۰۰۱۵۱۷</div></td>
+<td class="header-meta">شماره بارنامه: <b>{{case_number}}</b><br>تاریخ: <b>{{date_time}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>تلفن شرکت: <b>{{company_phone}}</b></td>
 </tr></table>
 <table class="info"><tr>
+<td class="info-left"><div>سازمان استاندارد ایران</div><div class="standard-line"><span class="standard-emblem">ISIRI</span><span>شماره پروانه: <b class="standard-number">{{standard_license}}</b></span></div></td>
+<td class="info-center">ساعت صدور: <b>{{issue_time}}</b><br>نام راننده: <b>{{driver_name}}</b>&nbsp;&nbsp; تلفن راننده: <b>{{driver_phone}}</b><br>مقصد: <b>{{destination}}</b></td>
 <td class="info-right">تحویل گیرنده: <b>{{customer_name}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></td>
-<td class="info-mid">ساعت صدور: <b>{{issue_time}}</b><br>نام راننده: <b>{{driver_name}}</b>&nbsp;&nbsp; تلفن راننده: <b>{{driver_phone}}</b><br>مقصد: <b>{{destination}}</b></td>
-<td class="info-left">سازمان استاندارد ایران<br>۸۸۱۳۵۸۵۸۸</td>
 </tr></table>
 <table class="goods"><tr>{{PRODUCT_HEADERS}}</tr><tr>{{PRODUCT_VALUES}}</tr></table>
-<table class="lower"><tr>
-<td class="notes">
+<table class="under-table"><tr>
+<td class="financial-area"><table class="financial">{{FINANCIAL_ROWS}}</table></td>
+<td class="notes-area">
 <div>مدول نرمی سیلیکا: ۲/۹۵</div>
 <div>درصد فضای خالی غیر متراکم: ۲۵</div>
 <div>استفاده از این سنگدانه برای ساخت بتن مسلح ممنوع نیست</div>
 <div>استفاده از این سنگدانه برای ساخت بتن در معرض سایش ممنوع است</div>
 <div>استفاده از این سنگدانه برای ساخت بتن روار یا با پاشیدن و آب‌شدگی در پی ممنوع نیست</div>
 <div>نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}&nbsp;&nbsp; حداکثر درصد رطوبت: ۰/۵</div>
-</td><td class="fin-wrap"><table class="financial">{{FINANCIAL_ROWS}}</table></td>
-</tr></table>
-<table class="sign"><tr><td>امضا خریدار: ........................</td><td>کاربر باسکول: {{operator_name}}</td></tr></table>
+</td></tr></table>
+<table class="signature"><tr><td>امضا خریدار: ........................</td><td>کاربر باسکول: {{operator_name}}</td></tr></table>
 </div></body></html>""".replace("LOGODATA", logo_data)
 
     def render_print_template(self, case_data, template):
@@ -957,13 +966,32 @@ table { width:100%; border-collapse:collapse; table-layout:fixed; }
             "weighing_fee": number(sale.get("weighing_fee", 0)),
             "freight_amount": number(sale.get("freight_amount", 0)),
             "total_amount": number(sale.get("total_amount", 0)),
+            "standard_license": fa_digits(get_setting("standard_license_number", "")),
         }
-        def cell(tag, css, text):
-            return "<" + tag + ' class="' + css + '">' + html_lib.escape(str(text)) + "</" + tag + ">"
-        header_top = "".join([cell("th","item","نام کالا"),cell("th","weight","وزن با بار"),cell("th","weight","وزن خالی"),cell("th","weight","وزن خالص"),cell("th","unit",""),cell("th","money","")])
-        values_top = "".join([cell("td","item",values["product_name"]),cell("td","weight",values["gross_weight"]),cell("td","weight",values["tare_weight"]),cell("td","weight",values["net_weight"]),cell("td","unit",""),cell("td","money","")])
-        header_full = "".join([cell("th","item","نام کالا"),cell("th","weight","وزن با بار"),cell("th","weight","وزن خالی"),cell("th","weight","وزن خالص"),cell("th","unit","فی هر تن"),cell("th","money","مبلغ به ریال")])
-        values_full = "".join([cell("td","item",values["product_name"]),cell("td","weight",values["gross_weight"]),cell("td","weight",values["tare_weight"]),cell("td","weight",values["net_weight"]),cell("td","unit",values["unit_price"]),cell("td","money",values["amount_without_vat"])])
+
+        def cell(tag, css, value):
+            return "<" + tag + ' class="' + css + '">' + html_lib.escape(str(value)) + "</" + tag + ">"
+
+        header_first = "".join([
+            cell("th","item","نام کالا"), cell("th","gross","وزن با بار"),
+            cell("th","tare","وزن خالی"), cell("th","net","وزن خالص"),
+            cell("th","unit",""), cell("th","amount","")
+        ])
+        values_first = "".join([
+            cell("td","item",values["product_name"]), cell("td","gross",values["gross_weight"]),
+            cell("td","tare",values["tare_weight"]), cell("td","net",values["net_weight"]),
+            cell("td","unit",""), cell("td","amount","")
+        ])
+        header_paid = "".join([
+            cell("th","item","نام کالا"), cell("th","gross","وزن با بار"),
+            cell("th","tare","وزن خالی"), cell("th","net","وزن خالص"),
+            cell("th","unit","فی هر تن"), cell("th","amount","مبلغ به ریال")
+        ])
+        values_paid = "".join([
+            cell("td","item",values["product_name"]), cell("td","gross",values["gross_weight"]),
+            cell("td","tare",values["tare_weight"]), cell("td","net",values["net_weight"]),
+            cell("td","unit",values["unit_price"]), cell("td","amount",values["amount_without_vat"])
+        ])
         blank_rows = "".join("<tr><td class='label'>&nbsp;</td><td class='value'>&nbsp;</td></tr>" for _ in range(5))
         financial_rows = "".join([
             "<tr><td class='label'>ارزش افزوده:</td><td class='value'>" + values["vat_amount"] + "</td></tr>",
@@ -972,18 +1000,18 @@ table { width:100%; border-collapse:collapse; table-layout:fixed; }
             "<tr><td class='label'>مبلغ کل:</td><td class='value'>" + values["total_amount"] + "</td></tr>",
             "<tr><td class='label'>ارزش کالا:</td><td class='value'>" + values["amount_without_vat"] + "</td></tr>",
         ])
-        start = template.find('<div class="ticket-v2">')
+        start = template.find('<div class="ticket-v3">')
         close_body = template.rfind("</body>")
         if start < 0 or close_body < start:
             return template
-        prefix = template[:start]
-        suffix = template[close_body:]
-        ticket_source = template[start:template.find("</div></body></html>", start) + len("</div>")]
+        prefix, suffix = template[:start], template[close_body:]
+        marker = template.find("</div></body></html>", start)
+        ticket_source = template[start:marker + len("</div>")]
         copies = []
         for index in range(3):
             block = ticket_source
-            block = block.replace("{{PRODUCT_HEADERS}}", header_top if index == 0 else header_full)
-            block = block.replace("{{PRODUCT_VALUES}}", values_top if index == 0 else values_full)
+            block = block.replace("{{PRODUCT_HEADERS}}", header_first if index == 0 else header_paid)
+            block = block.replace("{{PRODUCT_VALUES}}", values_first if index == 0 else values_paid)
             block = block.replace("{{FINANCIAL_ROWS}}", blank_rows if index == 0 else financial_rows)
             for key, value in values.items():
                 block = block.replace("{{" + key + "}}", html_lib.escape(str(value)))
@@ -1010,7 +1038,7 @@ table { width:100%; border-collapse:collapse; table-layout:fixed; }
         editor = QPlainTextEdit()
         editor.setLineWrapMode(QPlainTextEdit.NoWrap)
         template = get_setting("invoice_print_template", "") or self.default_print_template()
-        if "ticket-v2" not in template:
+        if "ticket-v3" not in template:
             template = self.default_print_template()
         editor.setPlainText(template)
         splitter.addWidget(preview)
