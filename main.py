@@ -13,7 +13,7 @@ from datetime import datetime
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent
 from PyQt5.QtGui import QFont, QTextDocument
-from PyQt5.QtPrintSupport import QPrinter, QPrintDialog
+from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrintPreviewWidget
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
@@ -961,8 +961,11 @@ th { background:#e9eef5; }
         help_label.setWordWrap(True)
         layout.addWidget(help_label)
         splitter = QSplitter(Qt.Horizontal)
-        preview = QTextBrowser()
-        preview.setOpenExternalLinks(False)
+        preview_printer = QPrinter(QPrinter.HighResolution)
+        preview_printer.setPaperSize(QPrinter.A4)
+        preview_printer.setOrientation(QPrinter.Portrait)
+        preview = QPrintPreviewWidget(preview_printer)
+        preview.setZoomMode(QPrintPreviewWidget.FitInView)
         editor = QPlainTextEdit()
         editor.setLineWrapMode(QPlainTextEdit.NoWrap)
         template = get_setting("invoice_print_template", "") or self.default_print_template()
@@ -986,9 +989,17 @@ th { background:#e9eef5; }
                      "description": "نوع حمل: حمل با خودرو | مقصد: نمونه"}
         }
 
+        preview_document = QTextDocument(dialog)
+
+        def paint_a4_preview(printer):
+            preview_document.print_(printer)
+
+        preview.paintRequested.connect(paint_a4_preview)
+
         def refresh_preview():
             html = self.render_print_template(preview_data, editor.toPlainText())
-            preview.setHtml(html)
+            preview_document.setHtml(html)
+            preview.updatePreview()
 
         buttons = QHBoxLayout()
         preview_button = QPushButton("به‌روزرسانی پیش‌نمایش")
@@ -1020,6 +1031,8 @@ th { background:#e9eef5; }
         template = get_setting("invoice_print_template", "") or self.default_print_template()
         html = self.render_print_template(case_data, template)
         printer = QPrinter(QPrinter.HighResolution)
+        printer.setPaperSize(QPrinter.A4)
+        printer.setOrientation(QPrinter.Portrait)
         dialog = QPrintDialog(printer, self)
         if dialog.exec_() == QPrintDialog.Accepted:
             document = QTextDocument()
