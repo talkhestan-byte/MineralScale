@@ -139,8 +139,8 @@ class MineralScaleWindow(QMainWindow):
 
         role_title = "حسابداری" if not self.is_scale_station else "باسکول"
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
-        self.resize(1120, 720)
-        self.setMinimumSize(900, 600)
+        # اندازه پنجره داخلی با پنجره والد هماهنگ است؛ از بزرگ‌شدن و بریده‌شدن محتوا جلوگیری می‌شود.
+        self.setFixedSize(1000, 660)
 
         self.current_weight = 0
         self.last_scale_weight_at = None
@@ -249,6 +249,11 @@ class MineralScaleWindow(QMainWindow):
         top.addWidget(QLabel("نوع صدور:"), 2, 2)
         top.addWidget(self.invoice_type, 2, 3)
         top.addWidget(self.master_selection_label, 3, 0, 1, 4)
+        self.region = QLineEdit()
+        self.region.setPlaceholderText("مقصد حمل")
+        self.region.setMaximumWidth(205)
+        top.addWidget(QLabel("مقصد:"), 4, 0)
+        top.addWidget(self.region, 4, 1)
         top.setColumnStretch(1, 1)
         top.setColumnStretch(3, 1)
         root.addLayout(top)
@@ -322,8 +327,6 @@ class MineralScaleWindow(QMainWindow):
             numeric_input.setButtonSymbols(QSpinBox.NoButtons)
         self.freight_type = QComboBox()
         self.freight_type.addItems(["بدون حمل", "حمل با خودرو", "حمل با خریدار", "حمل با فروشنده"])
-        self.region = QLineEdit()
-        self.region.setPlaceholderText("مقصد حمل")
         self.gross_value = QLabel("—")
         self.tare_value = QLabel("—")
         self.net_value = QLabel("—")
@@ -343,8 +346,6 @@ class MineralScaleWindow(QMainWindow):
         goods.addWidget(self.tare_value, 1, 3)
         goods.addWidget(QLabel("وزن خالص:"), 2, 0)
         goods.addWidget(self.net_value, 2, 1)
-        goods.addWidget(QLabel("مقصد:"), 2, 2)
-        goods.addWidget(self.region, 2, 3)
         goods.addWidget(QLabel("نوع حمل:"), 3, 0)
         goods.addWidget(self.freight_type, 3, 1)
         goods.addWidget(QLabel("مبلغ با ارزش افزوده:"), 3, 2)
@@ -355,11 +356,6 @@ class MineralScaleWindow(QMainWindow):
         goods.addWidget(self.discount, 4, 3)
         goods.addWidget(QLabel("مبلغ کل:"), 5, 2)
         goods.addWidget(self.total_value, 5, 3)
-        self.price_status = QLabel("قیمت عمومی مصالح")
-        self.customer_price_button = QPushButton("مدیریت قیمت اختصاصی مشتری")
-        self.customer_price_button.clicked.connect(self.edit_customer_prices_for_selected_customer)
-        goods.addWidget(self.price_status, 6, 0, 1, 2)
-        goods.addWidget(self.customer_price_button, 6, 2, 1, 2)
         root.addWidget(goods_box)
 
         actions = QHBoxLayout()
@@ -525,9 +521,6 @@ class MineralScaleWindow(QMainWindow):
             credit_btn.clicked.connect(self.open_customer_credit_editor)
             table.cellDoubleClicked.connect(lambda row, col: self.open_customer_credit_editor())
             buttons.addWidget(credit_btn)
-            prices_btn = QPushButton("قیمت اختصاصی مشتری")
-            prices_btn.clicked.connect(self.edit_customer_prices_for_selected_customer)
-            buttons.addWidget(prices_btn)
 
         if kind == "products":
             edit_product_btn = QPushButton("ویرایش مصالح انتخاب‌شده")
@@ -658,10 +651,8 @@ class MineralScaleWindow(QMainWindow):
         self.unit_price.blockSignals(True)
         if customer_price and int(customer_price.get("is_active", 0)) == 1:
             self.unit_price.setValue(float(customer_price.get("unit_price") or 0))
-            self.price_status.setText("قیمت اختصاصی این مشتری فعال است")
         else:
             self.unit_price.setValue(float(product.get("default_price") or 0))
-            self.price_status.setText("قیمت عمومی کالا اعمال می‌شود")
         self.unit_price.blockSignals(False)
         self.update_totals()
 
@@ -1965,7 +1956,7 @@ def main():
         QLabel#weightDisplay { background: #17231d; color: #c9ff55; border: 2px solid #35473b; border-radius: 5px; font-size: 16px; font-weight: bold; padding: 2px; min-width: 52px; max-width: 110px; min-height: 24px; }
         QLabel#totalAmount { color: #126b42; font-size: 18px; font-weight: bold; }
         QTableWidget { background: white; gridline-color: #e0e5eb; }
-        QHeaderView::section { background: #e8edf3; padding: 4px; border: 0; font-weight: bold; }
+        QHeaderView::section { background: #e8edf3; padding: 2px; border: 0; font-weight: bold; font-size: 8pt; min-height: 26px; }
     """)
     parent = QMainWindow()
     parent.setWindowTitle("{} | {}".format(APP_TITLE, "حسابداری" if office_mode else "باسکول"))
@@ -1976,7 +1967,7 @@ def main():
     child = MineralScaleWindow("office" if office_mode else "scale")
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
-    subwindow.setFixedSize(1080, 700)
+    subwindow.setFixedSize(1000, 660)
     child.show()
     subwindow.show()
     parent.show()
