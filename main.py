@@ -8,9 +8,10 @@ import threading
 import requests
 import json
 import re
+import html as html_lib
 from datetime import datetime
 
-from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal
+from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent
 from PyQt5.QtGui import QFont, QTextDocument
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog
 from PyQt5.QtWidgets import (
@@ -20,7 +21,8 @@ from PyQt5.QtWidgets import (
     QMessageBox, QInputDialog, QGroupBox, QSpinBox, QDoubleSpinBox,
     QHeaderView, QDialog, QListWidget, QListWidgetItem,
     QTreeWidget, QTreeWidgetItem, QDateEdit, QFileDialog, QSplitter,
-    QAbstractItemView, QMdiArea, QPlainTextEdit, QCheckBox, QCompleter
+    QAbstractItemView, QMdiArea, QPlainTextEdit, QCheckBox, QCompleter,
+    QTextBrowser
 )
 
 from modules.master_data import (
@@ -222,7 +224,8 @@ class MineralScaleWindow(QMainWindow):
         self.customer_code_input.setPlaceholderText("کد مشتری")
         self.customer_code_input.setMaximumWidth(175)
         self.customer_code_input.editingFinished.connect(self.lookup_customer_by_code)
-        self.master_selection_label = QLabel("ابتدا مشتری را در بخش مشتریان ثبت و کد آن را وارد کنید.")
+        self.customer_code_input.installEventFilter(self)
+        self.master_selection_label = QLabel("برای انتخاب مشتری، در کادر کد مشتری کلید فاصله را بزنید.")
         self.master_selection_label.setWordWrap(True)
 
         self.driver_name_input = QLineEdit()
@@ -255,32 +258,37 @@ class MineralScaleWindow(QMainWindow):
         weigh_layout.setContentsMargins(6, 5, 6, 5)
         weigh_layout.setHorizontalSpacing(6)
         weigh_layout.setVerticalSpacing(4)
-        self.weight_display = QLabel("0 kg")
+        self.weight_display = QLabel("0")
         self.weight_display.setObjectName("weightDisplay")
         self.weight_display.setAlignment(Qt.AlignCenter)
+        self.weight_display.setMinimumSize(150, 64)
+        self.weight_display.setMaximumSize(190, 78)
+        self.weight_display.setToolTip("عدد لحظه‌ای دریافت‌شده از باسکول")
         self.manual_tare = QSpinBox()
         self.manual_tare.setRange(0, 1000000)
         self.manual_tare.setSuffix("")
-        self.manual_tare.setMaximumWidth(180)
+        self.manual_tare.setMaximumWidth(220)
+        self.manual_tare.setButtonSymbols(QSpinBox.NoButtons)
         self.manual_tare.setToolTip("وزن خالی؛ از باسکول دریافت می‌شود و در صورت نیاز قابل اصلاح دستی است.")
         self.manual_tare.valueChanged.connect(self.update_totals)
         self.gross_weight_input = QSpinBox()
         self.gross_weight_input.setRange(0, 1000000)
         self.gross_weight_input.setSuffix("")
-        self.gross_weight_input.setMaximumWidth(180)
+        self.gross_weight_input.setMaximumWidth(220)
         self.gross_weight_input.setReadOnly(True)
+        self.gross_weight_input.setButtonSymbols(QSpinBox.NoButtons)
         self.gross_weight_input.setButtonSymbols(QSpinBox.NoButtons)
         self.gross_weight_input.setToolTip("وزن پر فقط از ورودی باسکول دریافت می‌شود و ورود دستی غیرفعال است.")
         self.gross_weight_input.valueChanged.connect(self.update_totals)
         self.reset_button = QPushButton("توزین جدید")
         self.reset_button.setMaximumWidth(110)
         self.reset_button.clicked.connect(self.reset_weighing)
-        weigh_layout.addWidget(self.weight_display, 0, 0, 1, 4)
-        weigh_layout.addWidget(QLabel("وزن خالی:"), 1, 0)
-        weigh_layout.addWidget(self.manual_tare, 1, 1)
-        weigh_layout.addWidget(QLabel("وزن پر:"), 1, 2)
-        weigh_layout.addWidget(self.gross_weight_input, 1, 3)
-        weigh_layout.addWidget(self.reset_button, 1, 4)
+        weigh_layout.addWidget(self.weight_display, 0, 0, 2, 1)
+        weigh_layout.addWidget(QLabel("وزن خالی:"), 0, 1)
+        weigh_layout.addWidget(self.manual_tare, 0, 2)
+        weigh_layout.addWidget(QLabel("وزن پر:"), 1, 1)
+        weigh_layout.addWidget(self.gross_weight_input, 1, 2)
+        weigh_layout.addWidget(self.reset_button, 0, 3, 2, 1)
         root.addWidget(weigh_box)
 
         goods_box = QGroupBox("مصالح و محاسبه مبلغ")
@@ -310,6 +318,8 @@ class MineralScaleWindow(QMainWindow):
         self.freight.setDecimals(0)
         self.freight.setSuffix("")
         self.freight.valueChanged.connect(self.update_totals)
+        for numeric_input in (self.unit_price, self.vat_rate, self.discount, self.freight):
+            numeric_input.setButtonSymbols(QSpinBox.NoButtons)
         self.freight_type = QComboBox()
         self.freight_type.addItems(["بدون حمل", "حمل با خودرو", "حمل با خریدار", "حمل با فروشنده"])
         self.region = QLineEdit()
@@ -317,7 +327,6 @@ class MineralScaleWindow(QMainWindow):
         self.gross_value = QLabel("—")
         self.tare_value = QLabel("—")
         self.net_value = QLabel("—")
-        self.amount_value = QLabel("0")
         self.total_value = QLabel("0")
         self.total_value.setObjectName("totalAmount")
         for widget in (self.product_combo, self.unit_price, self.vat_rate,
@@ -344,9 +353,7 @@ class MineralScaleWindow(QMainWindow):
         goods.addWidget(self.freight, 4, 1)
         goods.addWidget(QLabel("تخفیف:"), 4, 2)
         goods.addWidget(self.discount, 4, 3)
-        goods.addWidget(QLabel("مبلغ کالا:"), 5, 0)
-        goods.addWidget(self.amount_value, 5, 1)
-        goods.addWidget(QLabel("مبلغ نهایی:"), 5, 2)
+        goods.addWidget(QLabel("مبلغ کل:"), 5, 2)
         goods.addWidget(self.total_value, 5, 3)
         self.price_status = QLabel("قیمت عمومی مصالح")
         self.customer_price_button = QPushButton("مدیریت قیمت اختصاصی مشتری")
@@ -364,12 +371,14 @@ class MineralScaleWindow(QMainWindow):
         self.print_button.clicked.connect(self.print_last_invoice)
         self.refresh_button = QPushButton("به‌روزرسانی اطلاعات")
         self.refresh_button.clicked.connect(self.refresh_all)
+        self.print_template_button = QPushButton("طراحی و پیش‌نمایش برگه چاپ")
+        self.print_template_button.clicked.connect(self.open_print_template_editor)
         self.previous_invoice_button = QPushButton("بارنامه قبلی ◀")
         self.next_invoice_button = QPushButton("▶ بارنامه بعدی")
         self.previous_invoice_button.clicked.connect(lambda: self.navigate_invoice(-1))
         self.next_invoice_button.clicked.connect(lambda: self.navigate_invoice(1))
-        for button in (self.save_button, self.print_button, self.refresh_button,
-                       self.previous_invoice_button, self.next_invoice_button):
+        for button in (self.save_button, self.print_button, self.print_template_button,
+                       self.refresh_button, self.previous_invoice_button, self.next_invoice_button):
             button.setMaximumHeight(28)
             actions.addWidget(button)
         actions.addStretch(1)
@@ -377,6 +386,80 @@ class MineralScaleWindow(QMainWindow):
         self.customer_combo.currentIndexChanged.connect(self.product_changed)
         self.product_combo.currentIndexChanged.connect(self.product_changed)
         self.vehicle_combo.currentIndexChanged.connect(self.vehicle_changed)
+
+    def eventFilter(self, watched, event):
+        if watched is getattr(self, "customer_code_input", None):
+            if event.type() == QEvent.KeyPress and event.key() == Qt.Key_Space:
+                self.open_customer_picker()
+                return True
+        return super().eventFilter(watched, event)
+
+    def open_customer_picker(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("انتخاب مشتری")
+        dialog.setMinimumSize(620, 430)
+        layout = QVBoxLayout(dialog)
+        search = QLineEdit()
+        search.setPlaceholderText("جستجو بر اساس کد، نام یا شماره تماس مشتری")
+        layout.addWidget(search)
+        table = QTableWidget()
+        table.setColumnCount(4)
+        table.setHorizontalHeaderLabels(["شناسه", "کد مشتری", "نام مشتری", "شماره تماس"])
+        table.setColumnHidden(0, True)
+        table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SingleSelection)
+        table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        layout.addWidget(table)
+        customers = list_customers()
+
+        def fill_customer_rows(query=""):
+            query = query.strip().casefold()
+            table.setRowCount(0)
+            for customer in customers:
+                values = [
+                    str(customer.get("id", "")),
+                    str(customer.get("code") or ""),
+                    str(customer.get("name") or ""),
+                    str(customer.get("phone") or "")
+                ]
+                if query and not any(query in value.casefold() for value in values):
+                    continue
+                row = table.rowCount()
+                table.insertRow(row)
+                for col, value in enumerate(values):
+                    table.setItem(row, col, QTableWidgetItem(value))
+                table.item(row, 0).setData(Qt.UserRole, customer)
+
+        def choose_customer():
+            row = table.currentRow()
+            if row < 0:
+                return
+            customer = table.item(row, 0).data(Qt.UserRole)
+            if not customer:
+                return
+            index = next((i for i in range(self.customer_combo.count())
+                          if (self.customer_combo.itemData(i) or {}).get("id") == customer.get("id")), -1)
+            if index >= 0:
+                self.customer_combo.setCurrentIndex(index)
+            self.customer_code_input.setText(str(customer.get("code") or ""))
+            self.update_master_selection_label()
+            self.product_changed()
+            dialog.accept()
+
+        search.textChanged.connect(fill_customer_rows)
+        table.cellDoubleClicked.connect(lambda row, col: choose_customer())
+        buttons = QHBoxLayout()
+        select_button = QPushButton("انتخاب مشتری")
+        select_button.setObjectName("primaryButton")
+        select_button.clicked.connect(choose_customer)
+        close_button = QPushButton("بازگشت")
+        close_button.clicked.connect(dialog.reject)
+        buttons.addWidget(select_button)
+        buttons.addWidget(close_button)
+        layout.addLayout(buttons)
+        fill_customer_rows()
+        dialog.exec_()
 
     def lookup_customer_by_code(self):
         code = self.customer_code_input.text().strip()
@@ -514,7 +597,7 @@ class MineralScaleWindow(QMainWindow):
     def set_live_weight(self, weight):
         self.current_weight = int(weight)
         self.last_scale_weight_at = datetime.now()
-        self.weight_display.setText("{:,} kg".format(weight))
+        self.weight_display.setText("{:,}".format(weight))
         if int(weight) > 0:
             if self.manual_tare.value() == 0:
                 self.manual_tare.setValue(int(weight))
@@ -532,7 +615,7 @@ class MineralScaleWindow(QMainWindow):
         self.manual_tare.setValue(0)
         self.gross_weight_input.setValue(0)
         self.gross_weight_input.setReadOnly(True)
-        self.weight_display.setText("0 kg")
+        self.weight_display.setText("0")
         self.gross_value.setText("—")
         self.tare_value.setText("—")
         self.net_value.setText("—")
@@ -559,8 +642,7 @@ class MineralScaleWindow(QMainWindow):
         base = (net / 1000.0) * self.unit_price.value()
         vat = base * self.vat_rate.value() / 100.0
         total = base + vat + self.freight.value() - self.discount.value()
-        self.amount_value.setText("{:,.0f} تومان".format(base))
-        self.total_value.setText("{:,.0f} تومان".format(max(0, total)))
+        self.total_value.setText("{:,.0f}".format(max(0, total)))
 
     def selected_record(self, combo):
         return combo.currentData()
@@ -773,52 +855,174 @@ class MineralScaleWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ثبت فاکتور", str(exc))
 
-    def print_last_invoice(self):
-        case_data = getattr(self, "last_case_data", None)
-        if not case_data:
-            QMessageBox.information(self, "چاپ فاکتور", "ابتدا یک فاکتور ثبت کنید.")
-            return
+    def default_print_template(self):
+        return """<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><style>
+@page { size: A4; margin: 8mm; }
+body { direction:rtl; font-family:Tahoma,Arial; color:#172033; font-size:10pt; }
+.ticket { border:1.5px solid #26384d; padding:10px 12px; margin:0 0 8px; page-break-inside:avoid; }
+.header { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #26384d; padding-bottom:7px; }
+.company { font-size:16pt; font-weight:bold; text-align:center; }
+.title { text-align:center; font-size:13pt; font-weight:bold; margin-top:4px; }
+.copy { font-size:9pt; border:1px solid #8290a2; padding:2px 8px; border-radius:4px; }
+.meta { display:grid; grid-template-columns:1fr 1fr; gap:4px 14px; margin:8px 0; }
+.meta div { padding:3px 4px; border-bottom:1px dotted #aab4c1; }
+table { width:100%; border-collapse:collapse; margin:7px 0; }
+th,td { border:1px solid #58677a; padding:6px; text-align:center; }
+th { background:#e9eef5; }
+.details { border:1px solid #8794a5; min-height:65px; padding:7px; margin-top:7px; }
+.total { font-size:13pt; font-weight:bold; color:#123e68; }
+.signatures { display:flex; justify-content:space-around; margin-top:22px; min-height:45px; }
+.small { font-size:8pt; color:#475569; }
+</style></head><body>
+<div class="ticket">
+  <div class="header"><div>{{company_name}}<div class="small">{{company_phone}}</div></div>
+    <div><div class="company">برگ توزین و بارنامه</div><div class="small">شماره مجوز: {{standard_license_number}}</div></div>
+    <div class="copy">{{copy_label}}</div></div>
+  <div class="meta">
+    <div>شماره بارنامه: <b>{{case_number}}</b></div><div>تاریخ و ساعت: <b>{{date_time}}</b></div>
+    <div>مشتری: <b>{{customer_name}}</b></div><div>کد مشتری: <b>{{customer_code}}</b></div>
+    <div>شماره خودرو: <b>{{vehicle_plate}}</b></div><div>نوع فروش: <b>{{sale_type}}</b></div>
+    <div>نام راننده: <b>{{driver_name}}</b></div><div>تلفن راننده: <b>{{driver_phone}}</b></div>
+    <div>مقصد: <b>{{destination}}</b></div><div>نوع حمل: <b>{{freight_type}}</b></div>
+  </div>
+  <table><thead><tr><th>نام کالا</th><th>وزن پر</th><th>وزن خالی</th><th>وزن خالص</th><th>مقدار (تن)</th></tr></thead>
+  <tbody><tr><td>{{product_name}}</td><td>{{gross_weight}}</td><td>{{tare_weight}}</td><td>{{net_weight}}</td><td>{{quantity_ton}}</td></tr></tbody></table>
+  <table><tbody>
+    <tr><th>قیمت هر تن</th><td>{{unit_price}}</td><th>مبلغ کالا</th><td>{{amount_without_vat}}</td></tr>
+    <tr><th>ارزش افزوده</th><td>{{vat_amount}}</td><th>کرایه حمل</th><td>{{freight_amount}}</td></tr>
+    <tr><th>تخفیف</th><td>{{discount_amount}}</td><th>مبلغ کل</th><td class="total">{{total_amount}} {{currency}}</td></tr>
+  </tbody></table>
+  <div class="details"><b>مشخصات و توضیحات کالا:</b><br>{{description}}</div>
+  <div class="signatures"><div>امضای راننده</div><div>مهر و امضای باسکول</div><div>امضای خریدار</div></div>
+</div></body></html>"""
+
+    def render_print_template(self, case_data, template):
         customer = case_data.get("customer", {})
         driver = case_data.get("driver", {})
         vehicle = case_data.get("vehicle", {})
         product = case_data.get("product", {})
         weighing = case_data.get("weighing", {})
         sale = case_data.get("sale", {})
-        currency = sale.get("currency", "تومان")
-        html = """<html><head><meta charset='utf-8'><style>
-        body {{ direction:rtl; font-family:Tahoma; font-size:10pt; }}
-        h2 {{ text-align:center; color:#173b60; }}
-        table {{ width:100%; border-collapse:collapse; margin-top:12px; }}
-        td, th {{ border:1px solid #555; padding:7px; text-align:right; }}
-        </style></head><body>
-        <h2>فاکتور فروش مصالح</h2>
-        <p>شماره حواله: {}</p>
-        <table>
-        <tr><th>مشتری</th><td>{}</td><th>خودرو</th><td>{}</td></tr>
-        <tr><th>راننده</th><td>{}</td><th>کالا</th><td>{}</td></tr>
-        <tr><th>وزن پر</th><td>{:,} kg</td><th>وزن خالی</th><td>{:,} kg</td></tr>
-        <tr><th>وزن خالص</th><td>{:,} kg</td><th>مقدار</th><td>{:.3f} تن</td></tr>
-        <tr><th>قیمت هر تن</th><td>{:,.0f}</td><th>مبلغ کالا</th><td>{:,.0f}</td></tr>
-        <tr><th>مالیات</th><td>{:,.0f}</td><th>کرایه حمل</th><td>{:,.0f}</td></tr>
-        <tr><th>تخفیف</th><td>{:,.0f}</td><th>مبلغ نهایی</th><td><b>{:,.0f} {}</b></td></tr>
-        </table><p>توضیحات: {}</p>
-        <br><br><table><tr><td>امضای راننده</td><td>مهر و امضای فروشنده</td></tr></table>
-        </body></html>""".format(
-            case_data.get("case_number", ""), customer.get("name", ""),
-            vehicle.get("plate", ""), driver.get("name", ""), product.get("name", ""),
-            int(weighing.get("gross_weight_kg", 0)), int(weighing.get("tare_weight_kg", 0)),
-            int(weighing.get("net_weight_kg", 0)), float(sale.get("quantity_ton", 0)),
-            float(sale.get("unit_price", 0)), float(sale.get("amount_without_vat", 0)),
-            float(sale.get("vat_amount", 0)), float(sale.get("freight_amount", 0)),
-            float(sale.get("discount_amount", 0)), float(sale.get("total_amount", 0)),
-            currency, sale.get("description", "")
+        description = str(sale.get("description", "") or "")
+        destination = ""
+        freight_type = ""
+        for part in description.split("|"):
+            if "مقصد:" in part:
+                destination = part.split("مقصد:", 1)[1].strip()
+            if "حمل:" in part:
+                freight_type = part.split("حمل:", 1)[1].strip()
+        values = {
+            "company_name": get_setting("company_name", "") or "نام شرکت",
+            "company_phone": get_setting("company_phone", ""),
+            "standard_license_number": get_setting("standard_license_number", ""),
+            "case_number": case_data.get("case_number", ""),
+            "date_time": datetime.now().strftime("%Y/%m/%d  %H:%M"),
+            "customer_name": customer.get("name", ""),
+            "customer_code": customer.get("code", ""),
+            "vehicle_plate": vehicle.get("plate", ""),
+            "sale_type": "اعتباری" if sale.get("sale_type") == "credit" else "نقدی",
+            "driver_name": driver.get("name", ""),
+            "driver_phone": driver.get("phone", ""),
+            "destination": destination,
+            "freight_type": freight_type,
+            "product_name": product.get("name", ""),
+            "gross_weight": "{:,}".format(int(weighing.get("gross_weight_kg", 0) or 0)),
+            "tare_weight": "{:,}".format(int(weighing.get("tare_weight_kg", 0) or 0)),
+            "net_weight": "{:,}".format(int(weighing.get("net_weight_kg", 0) or 0)),
+            "quantity_ton": "{:.3f}".format(float(sale.get("quantity_ton", 0) or 0)),
+            "unit_price": "{:,.0f}".format(float(sale.get("unit_price", 0) or 0)),
+            "amount_without_vat": "{:,.0f}".format(float(sale.get("amount_without_vat", 0) or 0)),
+            "vat_amount": "{:,.0f}".format(float(sale.get("vat_amount", 0) or 0)),
+            "freight_amount": "{:,.0f}".format(float(sale.get("freight_amount", 0) or 0)),
+            "discount_amount": "{:,.0f}".format(float(sale.get("discount_amount", 0) or 0)),
+            "total_amount": "{:,.0f}".format(float(sale.get("total_amount", 0) or 0)),
+            "currency": sale.get("currency", "تومان"),
+            "description": description
+        }
+        rendered = template
+        for key, value in values.items():
+            rendered = rendered.replace("{{" + key + "}}", html_lib.escape(str(value)))
+        return rendered
+
+    def open_print_template_editor(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("طراحی، ویرایش و پیش‌نمایش برگه چاپ")
+        dialog.resize(1120, 760)
+        layout = QVBoxLayout(dialog)
+        help_label = QLabel(
+            "قالب HTML برگه چاپ را در سمت راست ویرایش کنید؛ با به‌روزرسانی پیش‌نمایش، "
+            "نتیجه را در سمت چپ ببینید. تغییرات پس از ذخیره برای چاپ‌های بعدی باقی می‌ماند."
         )
+        help_label.setWordWrap(True)
+        layout.addWidget(help_label)
+        splitter = QSplitter(Qt.Horizontal)
+        preview = QTextBrowser()
+        preview.setOpenExternalLinks(False)
+        editor = QPlainTextEdit()
+        editor.setLineWrapMode(QPlainTextEdit.NoWrap)
+        template = get_setting("invoice_print_template", "") or self.default_print_template()
+        editor.setPlainText(template)
+        splitter.addWidget(preview)
+        splitter.addWidget(editor)
+        splitter.setStretchFactor(0, 1)
+        splitter.setStretchFactor(1, 1)
+        layout.addWidget(splitter)
+
+        preview_data = getattr(self, "last_case_data", None) or {
+            "case_number": "نمونه",
+            "customer": {"name": "نام مشتری", "code": "1001"},
+            "driver": {"name": "نام راننده", "phone": "09120000000"},
+            "vehicle": {"plate": "18 34 پ543"},
+            "product": {"name": "شن کوهی بادامی"},
+            "weighing": {"gross_weight_kg": 25000, "tare_weight_kg": 8500, "net_weight_kg": 16500},
+            "sale": {"sale_type": "cash", "quantity_ton": 16.5, "unit_price": 1200000,
+                     "amount_without_vat": 19800000, "vat_amount": 0, "freight_amount": 0,
+                     "discount_amount": 0, "total_amount": 19800000, "currency": "تومان",
+                     "description": "نوع حمل: حمل با خودرو | مقصد: نمونه"}
+        }
+
+        def refresh_preview():
+            html = self.render_print_template(preview_data, editor.toPlainText())
+            preview.setHtml(html)
+
+        buttons = QHBoxLayout()
+        preview_button = QPushButton("به‌روزرسانی پیش‌نمایش")
+        preview_button.clicked.connect(refresh_preview)
+        save_button = QPushButton("ذخیره قالب چاپ")
+        save_button.setObjectName("primaryButton")
+        def save_template():
+            try:
+                set_setting("invoice_print_template", editor.toPlainText())
+                QMessageBox.information(dialog, "قالب چاپ", "قالب چاپ ذخیره شد.")
+            except Exception as exc:
+                QMessageBox.critical(dialog, "خطا", str(exc))
+        save_button.clicked.connect(save_template)
+        close_button = QPushButton("بستن")
+        close_button.clicked.connect(dialog.accept)
+        buttons.addWidget(preview_button)
+        buttons.addWidget(save_button)
+        buttons.addStretch(1)
+        buttons.addWidget(close_button)
+        layout.addLayout(buttons)
+        refresh_preview()
+        dialog.exec_()
+
+    def print_last_invoice(self):
+        case_data = getattr(self, "last_case_data", None)
+        if not case_data:
+            QMessageBox.information(self, "چاپ فاکتور", "ابتدا یک فاکتور ثبت کنید.")
+            return
+        template = get_setting("invoice_print_template", "") or self.default_print_template()
+        html = self.render_print_template(case_data, template)
         printer = QPrinter(QPrinter.HighResolution)
         dialog = QPrintDialog(printer, self)
         if dialog.exec_() == QPrintDialog.Accepted:
             document = QTextDocument()
             document.setHtml(html)
             document.print_(printer)
+
     def refresh_all(self):
         self.load_combos()
         for kind in ("customers", "vehicles", "products"):
@@ -1741,6 +1945,7 @@ def main():
         QGroupBox { border: 1px solid #d5dce5; border-radius: 6px; margin-top: 8px; padding: 7px; font-weight: bold; background: white; }
         QGroupBox::title { subcontrol-origin: margin; right: 12px; padding: 0 6px; }
         QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; border: 1px solid #cbd4df; border-radius: 3px; padding: 1px 3px; min-height: 11px; max-height: 21px; font-size: 9pt; }
+        QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { width: 0px; }
         QPushButton { background: #e5ebf2; border: 1px solid #cbd4df; border-radius: 4px; padding: 3px 6px; min-height: 16px; }
         QPushButton:hover { background: #d7e5f4; }
         QPushButton#primaryButton { background: #1769aa; color: white; font-weight: bold; }
@@ -1752,15 +1957,14 @@ def main():
     """)
     parent = QMainWindow()
     parent.setWindowTitle("{} | {}".format(APP_TITLE, "حسابداری" if office_mode else "باسکول"))
-    parent.resize(1120, 760)
+    parent.setFixedSize(1120, 760)
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.SubWindowView)
     parent.setCentralWidget(mdi)
     child = MineralScaleWindow("office" if office_mode else "scale")
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
-    subwindow.resize(1080, 700)
-    subwindow.setMinimumSize(820, 560)
+    subwindow.setFixedSize(1080, 700)
     child.show()
     subwindow.show()
     parent.show()
