@@ -255,8 +255,7 @@ class MineralScaleWindow(QMainWindow):
         self.region.setMaximumWidth(205)
         top.addWidget(QLabel("مقصد:"), 4, 0)
         top.addWidget(self.region, 4, 1)
-        top.setColumnStretch(1, 1)
-        top.setColumnStretch(3, 1)
+        # ورودی‌ها کنار لیبل‌ها باقی بمانند؛ فضای اضافه در انتهای چیدمان خالی می‌ماند.
         root.addLayout(top)
 
         weigh_box = QGroupBox("توزین باسکول")
@@ -861,7 +860,7 @@ table { border-collapse:collapse; table-layout:fixed; }
 .header { width:100%; height:22mm; direction:ltr; }
 .header td { vertical-align:middle; border-bottom:1px solid #222; }
 .header-logo { width:22%; text-align:left; direction:rtl; padding-left:1mm; }
-.company-logo { width:27mm; height:21mm; object-fit:contain; display:block; }
+.company-logo { width:14mm; height:11mm; object-fit:contain; display:block; }
 .header-title { width:49%; text-align:center; direction:rtl; }
 .company-name { font-size:12pt; font-weight:bold; line-height:1.55; }
 .document-title { font-size:10pt; font-weight:bold; }
@@ -2048,7 +2047,8 @@ def main():
     """)
     parent = QMainWindow()
     parent.setWindowTitle("{} | {}".format(APP_TITLE, "حسابداری" if office_mode else "باسکول"))
-    parent.setFixedSize(1120, 760)
+    parent.resize(1120, 760)
+    parent.setMinimumSize(900, 600)
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.SubWindowView)
     parent.setCentralWidget(mdi)
