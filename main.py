@@ -1004,7 +1004,8 @@ table td, table th { border-spacing:0 !important; }
 .ticket-v3 .info-left { display:none !important; }
 .ticket-v3 .info-center { width:68% !important; }
 .ticket-v3 .info-right { width:32% !important; }
-.ticket-v3 img,.ticket-v3 svg,.ticket-v3 picture { display:none !important; }
+.ticket-v3 img,.ticket-v3 svg,.ticket-v3 picture,.ticket-v3 canvas { display:none !important; }
+.ticket-v3 * { background-image:none !important; }
 .ticket-v3 [style*="background-image"],.ticket-v3 [style*="background:"] { background-image:none !important; }
 .ticket-v3 > table + table { margin-top:0 !important; }
 """
