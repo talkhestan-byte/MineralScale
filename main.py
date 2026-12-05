@@ -1190,35 +1190,44 @@ function activateDesigner(){
 frame.addEventListener('load',activateDesigner);
 </script></body></html>"""
         designer.setHtml(editor_shell)
-        designer.page().runJavaScript(
-            "document.getElementById('stage').srcdoc = " + json.dumps(template, ensure_ascii=False)
+        designer.loadFinished.connect(
+            lambda ok: designer.page().runJavaScript(
+                "document.getElementById('stage').srcdoc = " + json.dumps(template, ensure_ascii=False)
+            ) if ok else None
         )
 
-        def refresh_preview():
-            html = self.render_print_template(preview_data, template)
-            preview_document.setHtml(html)
-            preview.updatePreview()
-
-        def save_template():
-            script = r"""(function(){
+        extract_template_script = r"""(function(){
  const f=document.getElementById('stage'),d=f&&f.contentDocument;
  if(!d||!d.documentElement)return '';
  const copy=d.documentElement.cloneNode(true);
  const injected=copy.querySelector('#__visual_editor_css');if(injected)injected.remove();
  copy.querySelectorAll('[data-ms-selected]').forEach(e=>e.removeAttribute('data-ms-selected'));
  copy.querySelectorAll('.__ms_resize').forEach(e=>e.remove());
- return '<!doctype html>\n'+copy.outerHTML;
+ return '<!doctype html>\\n'+copy.outerHTML;
 })()"""
+
+        def refresh_preview():
+            def on_preview_html(result):
+                if not result or "reference-layout-v4" not in result:
+                    return
+                html = self.render_print_template(preview_data, result)
+                preview_document.setHtml(html)
+                preview.updatePreview()
+            designer.page().runJavaScript(extract_template_script, on_preview_html)
+
+        def save_template():
             def on_saved_html(result):
                 if not result or "reference-layout-v4" not in result:
                     QMessageBox.warning(dialog, "ذخیره قالب", "قالب ویرایش‌شده معتبر دریافت نشد؛ تغییری ذخیره نشد.")
                     return
                 try:
                     set_setting("invoice_print_template", result)
+                    preview_document.setHtml(self.render_print_template(preview_data, result))
+                    preview.updatePreview()
                     QMessageBox.information(dialog, "قالب چاپ", "چیدمان دیداری ذخیره شد.")
                 except Exception as exc:
                     QMessageBox.critical(dialog, "خطا", str(exc))
-            designer.page().runJavaScript(script, on_saved_html)
+            designer.page().runJavaScript(extract_template_script, on_saved_html)
 
         buttons = QHBoxLayout()
         preview_button = QPushButton("به‌روزرسانی پیش‌نمایش")
