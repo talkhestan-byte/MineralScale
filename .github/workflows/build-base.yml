@@ -67,7 +67,7 @@ jobs:
         run: |
           Push-Location package
           try {
-            .\runtime\python.exe -c "import sys; print(sys.path); import modules.master_data; import client; import server; print('Application modules OK')"
+            .\runtime\python.exe -c "import sys; print(sys.path); from PyQt5.QtWebEngineWidgets import QWebEngineView; import modules.master_data; import client; import server; print('PyQtWebEngine and application modules OK')"
           } finally {
             Pop-Location
           }
