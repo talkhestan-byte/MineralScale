@@ -15,6 +15,10 @@ from datetime import datetime
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression
 from PyQt5.QtGui import QFont, QTextDocument, QRegularExpressionValidator
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrintPreviewWidget
+try:
+    from PyQt5.QtWebEngineWidgets import QWebEngineView
+except ImportError:
+    QWebEngineView = None
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
@@ -1068,37 +1072,32 @@ table { border-collapse:collapse; table-layout:fixed; }
         return prefix + "".join(copies) + suffix
 
     def open_print_template_editor(self):
-        # ویرایشگر باید یک پنجره مستقل و قابل بزرگ‌نمایی باشد؛
-        # اندازه ثابت پنجره کاری نباید مانع نمایش تمام‌صفحه آن شود.
+        """ویرایشگر دیداری قالب چاپ؛ ساختار و داده‌های متغیر قالب حفظ می‌شوند."""
+        if QWebEngineView is None:
+            QMessageBox.warning(
+                self, "طراح دیداری قالب چاپ",
+                "برای فعال شدن محیط طراحی دیداری، بسته PyQtWebEngine نصب نیست.\n"
+                "لطفاً وابستگی‌های برنامه را به‌روزرسانی و برنامه را دوباره اجرا کنید."
+            )
+            return
+
         dialog = QDialog(self, Qt.Window)
-        dialog.setWindowTitle("طراحی، ویرایش و پیش‌نمایش برگه چاپ")
-        dialog.setMinimumSize(900, 600)
-        dialog.resize(1440, 900)
+        dialog.setWindowTitle("طراحی دیداری و پیش‌نمایش برگه چاپ")
+        dialog.setMinimumSize(1000, 650)
+        dialog.resize(1500, 950)
         layout = QVBoxLayout(dialog)
+
         help_label = QLabel(
-            "محیط طراحی برگه چاپ: کد قالب را در سمت راست ویرایش کنید و نتیجه را در سمت چپ ببینید. "
-            "این پنجره مستقل است؛ می‌توانید آن را تمام‌صفحه یا در اندازه دلخواه باز کنید. "
-            "تغییرات پس از ذخیره برای چاپ‌های بعدی باقی می‌ماند."
+            "روی هر بخش از برگه کلیک کنید تا انتخاب شود؛ سپس آن را با ماوس جابه‌جا کنید. "
+            "برای تغییر اندازه، دستگیره گوشه پایینِ سمت چپ بخش انتخاب‌شده را بکشید. "
+            "قالب اصلی و عبارت‌های متغیر بارنامه حفظ می‌شوند."
         )
         help_label.setWordWrap(True)
         layout.addWidget(help_label)
-        splitter = QSplitter(Qt.Horizontal)
-        preview_printer = QPrinter(QPrinter.HighResolution)
-        preview_printer.setPaperSize(QPrinter.A4)
-        preview_printer.setOrientation(QPrinter.Portrait)
-        preview = QPrintPreviewWidget(preview_printer)
-        preview.setZoomMode(QPrintPreviewWidget.FitInView)
-        editor = QPlainTextEdit()
-        editor.setLineWrapMode(QPlainTextEdit.NoWrap)
+
         template = get_setting("invoice_print_template", "") or self.default_print_template()
         if "reference-layout-v4" not in template:
             template = self.default_print_template()
-        editor.setPlainText(template)
-        splitter.addWidget(preview)
-        splitter.addWidget(editor)
-        splitter.setStretchFactor(0, 1)
-        splitter.setStretchFactor(1, 1)
-        layout.addWidget(splitter)
 
         preview_data = getattr(self, "last_case_data", None) or {
             "case_number": "نمونه",
@@ -1113,30 +1112,119 @@ table { border-collapse:collapse; table-layout:fixed; }
                      "description": "نوع حمل: حمل با خودرو | مقصد: نمونه"}
         }
 
+        splitter = QSplitter(Qt.Horizontal)
+        preview_printer = QPrinter(QPrinter.HighResolution)
+        preview_printer.setPaperSize(QPrinter.A4)
+        preview_printer.setOrientation(QPrinter.Portrait)
+        preview = QPrintPreviewWidget(preview_printer)
+        preview.setZoomMode(QPrintPreviewWidget.FitInView)
         preview_document = QTextDocument(dialog)
         preview_document.setBaseUrl(QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep))
+        preview.paintRequested.connect(lambda printer: preview_document.print_(printer))
 
-        def paint_a4_preview(printer):
-            preview_document.print_(printer)
+        designer = QWebEngineView(dialog)
+        designer.setMinimumWidth(480)
+        splitter.addWidget(preview)
+        splitter.addWidget(designer)
+        splitter.setStretchFactor(0, 1)
+        splitter.setStretchFactor(1, 1)
+        layout.addWidget(splitter, 1)
 
-        preview.paintRequested.connect(paint_a4_preview)
+        selected_info = QLabel("عنصری انتخاب نشده است.")
+        selected_info.setObjectName("selectedInfo")
+        layout.addWidget(selected_info)
+
+        editor_shell = r"""<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;font-family:Tahoma,Arial,sans-serif;background:#e8ebef}
+#bar{padding:8px 12px;background:#fff;border-bottom:1px solid #c8cdd3;font-size:12px}
+#stageWrap{height:calc(100% - 39px);overflow:auto;padding:18px;box-sizing:border-box}
+#stage{display:block;width:210mm;height:297mm;margin:0 auto;border:0;background:#fff;box-shadow:0 2px 12px #0003}
+</style></head><body>
+<div id="bar">صفحه A4 — انتخاب: کلیک | جابه‌جایی: کشیدن | تغییر اندازه: دستگیره گوشه پایین چپ</div>
+<div id="stageWrap"><iframe id="stage"></iframe></div>
+<script>
+const frame=document.getElementById('stage');
+function activateDesigner(){
+ const d=frame.contentDocument;
+ if(!d||!d.body)return;
+ const css=d.createElement('style');css.id='__visual_editor_css';
+ css.textContent='[data-ms-selected="1"]{outline:2px solid #1976d2!important;outline-offset:1px!important;position:relative!important} .__ms_resize{position:absolute;left:-7px;bottom:-7px;width:14px;height:14px;background:#1976d2;border:2px solid white;border-radius:3px;z-index:2147483647;cursor:nwse-resize}';
+ d.head.appendChild(css);
+ let selected=null;
+ function select(el){
+   if(selected){selected.removeAttribute('data-ms-selected');const h=selected.querySelector(':scope > .__ms_resize');if(h)h.remove();}
+   selected=el;selected.setAttribute('data-ms-selected','1');
+   const handle=d.createElement('span');handle.className='__ms_resize';selected.appendChild(handle);
+   parent.document.getElementById('selectedInfo').textContent='انتخاب‌شده: '+selected.tagName.toLowerCase()+
+     (selected.className&&typeof selected.className==='string'?' .'+selected.className.trim().split(/\s+/).join('.'):'')+
+     ' — برای جابه‌جایی خود عنصر را بکشید؛ برای تغییر اندازه دستگیره آبی را بکشید.';
+   handle.addEventListener('pointerdown',function(ev){
+     ev.preventDefault();ev.stopPropagation();
+     const sx=ev.clientX,sy=ev.clientY,rect=selected.getBoundingClientRect();
+     const sw=rect.width,sh=rect.height;
+     function move(e){selected.style.width=Math.max(24,sw+(e.clientX-sx))+'px';selected.style.height=Math.max(12,sh+(e.clientY-sy))+'px';}
+     function up(){d.removeEventListener('pointermove',move);d.removeEventListener('pointerup',up);}
+     d.addEventListener('pointermove',move);d.addEventListener('pointerup',up);
+   });
+ }
+ d.addEventListener('click',function(ev){
+   const el=ev.target.closest('table,div,img,td,th,p,span');
+   if(!el||el===d.body)return;
+   ev.preventDefault();ev.stopPropagation();select(el);
+ },true);
+ d.addEventListener('pointerdown',function(ev){
+   if(!selected||ev.target.classList.contains('__ms_resize')||!selected.contains(ev.target))return;
+   const sx=ev.clientX,sy=ev.clientY;
+   const oldLeft=parseFloat(selected.style.left)||0,oldTop=parseFloat(selected.style.top)||0;
+   let moved=false;
+   function move(e){
+     if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>3)moved=true;
+     if(moved){selected.style.position='relative';selected.style.left=(oldLeft+e.clientX-sx)+'px';selected.style.top=(oldTop+e.clientY-sy)+'px';}
+   }
+   function up(){d.removeEventListener('pointermove',move);d.removeEventListener('pointerup',up);}
+   d.addEventListener('pointermove',move);d.addEventListener('pointerup',up);
+ },true);
+}
+frame.addEventListener('load',activateDesigner);
+</script></body></html>"""
+        designer.setHtml(editor_shell)
+        designer.page().runJavaScript(
+            "document.getElementById('stage').srcdoc = " + json.dumps(template, ensure_ascii=False)
+        )
 
         def refresh_preview():
-            html = self.render_print_template(preview_data, editor.toPlainText())
+            html = self.render_print_template(preview_data, template)
             preview_document.setHtml(html)
             preview.updatePreview()
+
+        def save_template():
+            script = r"""(function(){
+ const f=document.getElementById('stage'),d=f&&f.contentDocument;
+ if(!d||!d.documentElement)return '';
+ const copy=d.documentElement.cloneNode(true);
+ const injected=copy.querySelector('#__visual_editor_css');if(injected)injected.remove();
+ copy.querySelectorAll('[data-ms-selected]').forEach(e=>e.removeAttribute('data-ms-selected'));
+ copy.querySelectorAll('.__ms_resize').forEach(e=>e.remove());
+ return '<!doctype html>\n'+copy.outerHTML;
+})()"""
+            def on_saved_html(result):
+                if not result or "reference-layout-v4" not in result:
+                    QMessageBox.warning(dialog, "ذخیره قالب", "قالب ویرایش‌شده معتبر دریافت نشد؛ تغییری ذخیره نشد.")
+                    return
+                try:
+                    set_setting("invoice_print_template", result)
+                    QMessageBox.information(dialog, "قالب چاپ", "چیدمان دیداری ذخیره شد.")
+                except Exception as exc:
+                    QMessageBox.critical(dialog, "خطا", str(exc))
+            designer.page().runJavaScript(script, on_saved_html)
 
         buttons = QHBoxLayout()
         preview_button = QPushButton("به‌روزرسانی پیش‌نمایش")
         preview_button.clicked.connect(refresh_preview)
-        save_button = QPushButton("ذخیره قالب چاپ")
+        save_button = QPushButton("ذخیره چیدمان")
         save_button.setObjectName("primaryButton")
-        def save_template():
-            try:
-                set_setting("invoice_print_template", editor.toPlainText())
-                QMessageBox.information(dialog, "قالب چاپ", "قالب چاپ ذخیره شد.")
-            except Exception as exc:
-                QMessageBox.critical(dialog, "خطا", str(exc))
         save_button.clicked.connect(save_template)
         close_button = QPushButton("بستن")
         close_button.clicked.connect(dialog.accept)
@@ -1145,9 +1233,8 @@ table { border-collapse:collapse; table-layout:fixed; }
         buttons.addStretch(1)
         buttons.addWidget(close_button)
         layout.addLayout(buttons)
+
         refresh_preview()
-        # باز شدن تمام‌صفحه؛ کاربر همچنان می‌تواند از کنترل‌های عادی پنجره
-        # برای بازگرداندن اندازه یا تغییر دستی ابعاد استفاده کند.
         dialog.showMaximized()
         dialog.exec_()
 
