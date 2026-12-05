@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "main.py"
-      - "Logo-Standard-Iran-New.png"
+      - "نشان سیاه سازمان ملی استاندارد.png"
       - "requirements.txt"
       - "configure_server.bat"
       - "run_*.bat"
@@ -47,7 +47,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force package | Out-Null
           Copy-Item runtime package/runtime -Recurse
-          Copy-Item main.py,Logo-Standard-Iran-New.png package/
+          Copy-Item main.py,"نشان سیاه سازمان ملی استاندارد.png" package/
           foreach ($folder in @('client','modules','server','templates')) {
             if (Test-Path $folder) {
               New-Item -ItemType Directory -Force "package/$folder" | Out-Null
