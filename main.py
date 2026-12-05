@@ -29,7 +29,7 @@ from PyQt5.QtWidgets import (
     QHeaderView, QDialog, QListWidget, QListWidgetItem,
     QTreeWidget, QTreeWidgetItem, QDateEdit, QFileDialog, QSplitter,
     QAbstractItemView, QMdiArea, QPlainTextEdit, QCheckBox, QCompleter,
-    QTextBrowser
+    QTextBrowser, QSizePolicy
 )
 
 from modules.master_data import (
@@ -254,8 +254,10 @@ class MineralScaleWindow(QMainWindow):
         # اطلاعات اصلی در یک چیدمان فشرده و بدون پنجره انتخاب جداگانه
         top = QGridLayout()
         top.setContentsMargins(2, 2, 2, 2)
-        top.setHorizontalSpacing(0)
-        top.setVerticalSpacing(3)
+        top.setHorizontalSpacing(2)
+        top.setVerticalSpacing(2)
+        # فضای آزاد فقط در انتهای ردیف‌ها قرار بگیرد تا لیبل و ورودی از هم دور نشوند.
+        top.setColumnStretch(4, 1)
         self.customer_combo = QComboBox()
         self.vehicle_combo = QComboBox()
         self.product_combo = QComboBox()
@@ -296,8 +298,11 @@ class MineralScaleWindow(QMainWindow):
         self.region = configure_line_input(QLineEdit(), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,80}", 80)
         self.region.setPlaceholderText("مقصد حمل")
         top.addWidget(QLabel("مقصد:"), 4, 0)
-        top.addWidget(self.region, 4, 1)
-        # ورودی‌ها کنار لیبل‌ها باقی بمانند؛ فضای اضافه در انتهای چیدمان خالی می‌ماند.
+        self.region.setMinimumWidth(95)
+        self.region.setMaximumWidth(16777215)
+        self.region.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        top.addWidget(self.region, 4, 1, 1, 4)
+        # مقصد تمام فضای باقی‌مانده ردیف را می‌گیرد.
         root.addLayout(top)
 
         weigh_box = QGroupBox("توزین باسکول")
@@ -380,7 +385,7 @@ class MineralScaleWindow(QMainWindow):
         self.total_value = QLabel("0")
         self.total_value.setObjectName("totalAmount")
         for widget in (self.product_combo, self.unit_price, self.vat_rate,
-                       self.freight_type, self.region, self.freight, self.discount):
+                       self.freight_type, self.freight, self.discount):
             widget.setMaximumWidth(110)
 
         goods.addWidget(QLabel("مصالح:"), 0, 0)
@@ -2301,14 +2306,16 @@ def main():
     """)
     parent = QMainWindow()
     parent.setWindowTitle("{} | {}".format(APP_TITLE, "حسابداری" if office_mode else "باسکول"))
-    parent.resize(1280, 820)
-    parent.setMinimumSize(900, 600)
+    parent.resize(1120, 740)
+    parent.setMinimumSize(980, 650)
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.SubWindowView)
     parent.setCentralWidget(mdi)
     child = MineralScaleWindow("office" if office_mode else "scale")
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
+    subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
+    subwindow.setStyleSheet("QMdiSubWindow { border: 1px solid #9aa8b8; }")
     subwindow.setFixedSize(920, 590)
     child.show()
     subwindow.show()
