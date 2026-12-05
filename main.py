@@ -2119,7 +2119,7 @@ def main():
         QTabBar::tab:selected { background: #ffffff; color: #1769aa; font-weight: bold; }
         QGroupBox { border: 1px solid #d5dce5; border-radius: 6px; margin-top: 8px; padding: 7px; font-weight: bold; background: white; }
         QGroupBox::title { subcontrol-origin: margin; right: 12px; padding: 0 6px; }
-        QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; border: 1px solid #cbd4df; border-radius: 3px; padding: 1px 3px; min-height: 11px; max-height: 21px; font-size: 9pt; }
+        QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; border: 1px solid #cbd4df; border-radius: 3px; padding: 1px 3px; min-height: 11px; max-height: 21px; max-width: 110px; font-size: 9pt; }
         QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { width: 0px; }
         QPushButton { background: #e5ebf2; border: 1px solid #cbd4df; border-radius: 4px; padding: 3px 6px; min-height: 16px; }
         QPushButton:hover { background: #d7e5f4; }
