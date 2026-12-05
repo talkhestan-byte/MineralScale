@@ -894,7 +894,7 @@ class MineralScaleWindow(QMainWindow):
         company_logo = company_logo_data()
         standard_logo = standard_logo_data()
         return """<!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><style>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><!-- reference-layout-v4 --><style>
 @page { size:A4 portrait; margin:3mm; }
 * { box-sizing:border-box; }
 html,body { margin:0; padding:0; direction:rtl; font-family:Tahoma,Arial,sans-serif; color:#111; }
@@ -915,7 +915,7 @@ table { border-collapse:collapse; table-layout:fixed; }
 .info-left { width:15%; text-align:center; }
 .info-center { width:53%; text-align:center; }
 .info-right { width:32%; text-align:right; }
-.standard-logo { width:2.8mm; height:2.2mm; object-fit:contain; vertical-align:middle; margin-left:1mm; }
+.standard-logo { width:2mm; height:1.6mm; object-fit:contain; vertical-align:middle; margin-left:1mm; }
 .standard-line { direction:rtl; margin-top:.3mm; white-space:nowrap; font-size:6.2pt; }
 .goods { width:100%; direction:rtl; }
 .goods th,.goods td { border:1px solid #222; text-align:center; padding:.5mm .25mm; }
@@ -1043,11 +1043,11 @@ table { border-collapse:collapse; table-layout:fixed; }
         ])
         blank_rows = "".join("<tr><td class='label'>&nbsp;</td><td class='value'>&nbsp;</td></tr>" for _ in range(5))
         financial_rows = "".join([
+            "<tr><td class='label'>ارزش کالا:</td><td class='value'>" + values["amount_without_vat"] + "</td></tr>",
             "<tr><td class='label'>ارزش افزوده:</td><td class='value'>" + values["vat_amount"] + "</td></tr>",
             "<tr><td class='label'>هزینه توزین:</td><td class='value'>" + values["weighing_fee"] + "</td></tr>",
             "<tr><td class='label'>هزینه حمل:</td><td class='value'>" + values["freight_amount"] + "</td></tr>",
             "<tr><td class='label'>مبلغ کل:</td><td class='value'>" + values["total_amount"] + "</td></tr>",
-            "<tr><td class='label'>ارزش کالا:</td><td class='value'>" + values["amount_without_vat"] + "</td></tr>",
         ])
         start = template.find('<div class="ticket-v3">')
         close_body = template.rfind("</body>")
@@ -1087,7 +1087,7 @@ table { border-collapse:collapse; table-layout:fixed; }
         editor = QPlainTextEdit()
         editor.setLineWrapMode(QPlainTextEdit.NoWrap)
         template = get_setting("invoice_print_template", "") or self.default_print_template()
-        if "ticket-v3" not in template:
+        if "reference-layout-v4" not in template:
             template = self.default_print_template()
         editor.setPlainText(template)
         splitter.addWidget(preview)
@@ -1150,7 +1150,7 @@ table { border-collapse:collapse; table-layout:fixed; }
             QMessageBox.information(self, "چاپ فاکتور", "ابتدا یک فاکتور ثبت کنید.")
             return
         template = get_setting("invoice_print_template", "") or self.default_print_template()
-        if "ticket-v3" not in template:
+        if "reference-layout-v4" not in template:
             template = self.default_print_template()
         html = self.render_print_template(case_data, template)
         printer = QPrinter(QPrinter.HighResolution)
