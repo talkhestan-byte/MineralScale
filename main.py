@@ -1255,7 +1255,7 @@ frame.addEventListener('load',activateDesigner);
    width:el.style.width,height:el.style.height,
    marginLeft:el.style.marginLeft,marginTop:el.style.marginTop
  }}));
- return JSON.stringify({items:items,deleted:(f.contentWindow.__msDeletedTexts||[]),added:(f.contentWindow.__msAddedTexts||[])});
+ return JSON.stringify({items:items,deleted:(window.__msDeletedTexts||[]),added:(window.__msAddedTexts||[])});
 })()"""
         def apply_visual_changes(result):
             payload = json.loads(result or "{}")
@@ -1312,7 +1312,7 @@ frame.addEventListener('load',activateDesigner);
             value, accepted = QInputDialog.getText(dialog, "افزودن متن ثابت", "متن موردنظر:")
             if accepted and value.strip():
                 designer.page().runJavaScript(
-                    "document.getElementById('stage').contentWindow.__msAddText(" +
+                    "window.__msAddText(" +
                     json.dumps(value, ensure_ascii=False) + ")"
                 )
 
@@ -1320,7 +1320,7 @@ frame.addEventListener('load',activateDesigner);
             def on_removed(message):
                 selected_info.setText(str(message or ""))
             designer.page().runJavaScript(
-                "document.getElementById('stage').contentWindow.__msRemoveText()", on_removed
+                "window.__msRemoveText()", on_removed
             )
 
         add_text_button.clicked.connect(add_fixed_text)
