@@ -918,7 +918,6 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.critical(self, "خطا در ثبت فاکتور", str(exc))
 
     def default_print_template(self):
-        company_logo = company_logo_data()
         standard_logo = standard_logo_data()
         return """<!doctype html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><!-- reference-layout-v4 --><style>
@@ -930,20 +929,16 @@ body { font-size:7.1pt; }
 table { border-collapse:collapse; table-layout:fixed; }
 .header { width:100%; height:22mm; direction:ltr; }
 .header td { vertical-align:middle; border-bottom:1px solid #222; }
-.header-logo { width:15%; text-align:center; direction:rtl; padding:.5mm; }
-.company-logo { width:20mm; height:16mm; object-fit:contain; display:block; margin:auto; }
-.header-title { width:51%; text-align:center; direction:rtl; }
+.header-title { width:62%; text-align:center; direction:rtl; }
 .company-name { font-size:12pt; font-weight:bold; line-height:1.55; }
 .document-title { font-size:10pt; font-weight:bold; }
-.license-line { font-size:7pt; line-height:1.5; margin-top:.7mm; }
 .header-meta { width:34%; text-align:right; direction:rtl; font-size:7.1pt; line-height:1.8; padding-right:1mm; }
 .info { width:100%; height:12mm; direction:ltr; }
 .info td { border-bottom:1px solid #222; padding:.35mm .6mm; font-size:7pt; line-height:1.55; vertical-align:middle; direction:rtl; }
-.info-left { width:15%; text-align:center; }
-.info-center { width:53%; text-align:center; }
+.info-left { width:12%; text-align:center; }
+.info-center { width:56%; text-align:center; }
 .info-right { width:32%; text-align:right; }
-.standard-logo { width:2mm; height:1.6mm; object-fit:contain; vertical-align:middle; margin-left:1mm; }
-.standard-line { direction:rtl; margin-top:.3mm; white-space:nowrap; font-size:6.2pt; }
+.standard-logo { width:7mm; height:6mm; object-fit:contain; vertical-align:middle; }
 .goods { width:100%; direction:rtl; }
 .goods th,.goods td { border:1px solid #222; text-align:center; padding:.5mm .25mm; }
 .goods th { height:8mm; font-size:7.2pt; font-weight:bold; }
@@ -960,17 +955,17 @@ table { border-collapse:collapse; table-layout:fixed; }
 .financial .value { width:45%; text-align:center; }
 .notes-area { width:72%; direction:rtl; text-align:right; padding:.7mm 1.2mm 0 .8mm; font-size:7.1pt; line-height:1.8; }
 .notes-area div { white-space:nowrap; }
+.moisture { width:100%; text-align:right; direction:rtl; font-size:7.1pt; line-height:1.5; padding-right:1.2mm; }
 .signature { width:100%; height:7mm; direction:ltr; }
 .signature td { border-top:1px solid #222; text-align:center; vertical-align:middle; font-size:7pt; direction:rtl; }
 </style></head><body>
 <div class="ticket-v3">
 <table class="header"><tr>
-<td class="header-logo"><img class="company-logo" src="data:image/png;base64,COMPANYLOGO"></td>
-<td class="header-title"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="document-title">برگ توزین</div><div class="license-line">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی ۱۰۰۰۱۵۱۷</div></td>
+<td class="header-title"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="document-title">برگ توزین</div></td>
 <td class="header-meta">شماره بارنامه: <b>{{case_number}}</b><br>تاریخ: <b>{{date_time}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>تلفن شرکت: <b>{{company_phone}}</b></td>
 </tr></table>
 <table class="info"><tr>
-<td class="info-left"><img class="standard-logo" src="data:image/png;base64,STANDARDLOGO"><div class="standard-line">شماره پروانه: <b>{{standard_license}}</b></div></td>
+<td class="info-left"><img class="standard-logo" src="data:image/png;base64,STANDARDLOGO"></td>
 <td class="info-center">ساعت صدور: <b>{{issue_time}}</b>&nbsp;&nbsp; تلفن راننده: <b>{{driver_phone}}</b><br>نام راننده: <b>{{driver_name}}</b>&nbsp;&nbsp; مقصد: <b>{{destination}}</b></td>
 <td class="info-right">تحویل گیرنده: <b>{{customer_name}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></td>
 </tr></table>
@@ -980,18 +975,13 @@ table { border-collapse:collapse; table-layout:fixed; }
 <div>استفاده از این سنگدانه برای ساخت بتن مسلح ممنوع نیست</div>
 <div>استفاده از این سنگدانه برای ساخت بتن در معرض سایش ممنوع است</div>
 <div>استفاده از این سنگدانه برای ساخت بتن روار یا با پاشیدن و آب‌شدگی در پی ممنوع نیست</div>
-<div>نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}&nbsp;&nbsp; حداکثر درصد رطوبت: ۰/۵</div></td></tr></table>
+<div>نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}</div></td></tr></table>
+<div class="moisture">حداکثر درصد رطوبت مصالح: ۰/۵</div>
 <table class="signature"><tr><td>امضا خریدار: ........................</td><td>کاربر باسکول: {{operator_name}}</td></tr></table>
 </div></body></html>""".replace("COMPANYLOGO", company_logo).replace("STANDARDLOGO", standard_logo)
 
     def render_print_template(self, case_data, template):
-        company_logo = company_logo_data()
         standard_logo = standard_logo_data()
-        template = re.sub(
-            r'(<img class="company-logo" src=")data:image/png;base64,[^"]*(")',
-            lambda match: match.group(1) + "data:image/png;base64," + company_logo + match.group(2),
-            template
-        )
         template = re.sub(
             r'(<img class="standard-logo" src=")data:image/png;base64,[^"]*(")',
             lambda match: match.group(1) + "data:image/png;base64," + standard_logo + match.group(2),
@@ -1042,7 +1032,6 @@ table { border-collapse:collapse; table-layout:fixed; }
             "weighing_fee": number(sale.get("weighing_fee", 0)),
             "freight_amount": number(sale.get("freight_amount", 0)),
             "total_amount": number(sale.get("total_amount", 0)),
-            "standard_license": fa_digits(get_setting("standard_license_number", "")),
         }
 
         def cell(tag, css, value):
