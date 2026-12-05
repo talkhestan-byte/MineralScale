@@ -1192,20 +1192,22 @@ frame.addEventListener('load',activateDesigner);
         designer.setHtml(editor_shell)
         designer.loadFinished.connect(
             lambda ok: designer.page().runJavaScript(
-                "document.getElementById('stage').srcdoc = " + json.dumps(template, ensure_ascii=False)
+                "document.getElementById('stage').srcdoc = " + json.dumps(self.render_print_template(preview_data, template), ensure_ascii=False)
             ) if ok else None
         )
 
         extract_template_script = r"""(function(){
  const f=document.getElementById('stage'),d=f&&f.contentDocument;
- if(!d||!d.documentElement)return '';
- const copy=d.documentElement.cloneNode(true);
- const injected=copy.querySelector('#__visual_editor_css');if(injected)injected.remove();
- copy.querySelectorAll('[data-ms-selected]').forEach(e=>e.removeAttribute('data-ms-selected'));
- copy.querySelectorAll('.__ms_resize').forEach(e=>e.remove());
- return '<!doctype html>\\n'+copy.outerHTML;
+ if(!d||!d.documentElement)return '[]';
+ const items=Array.from(d.querySelectorAll('table,div,p')).filter(el=>
+   el.className&&typeof el.className==='string'&&
+   (el.style.width||el.style.height||el.style.marginLeft||el.style.marginTop)
+ ).map(el=>({tag:el.tagName.toLowerCase(),class:el.className,style:{
+   width:el.style.width,height:el.style.height,
+   marginLeft:el.style.marginLeft,marginTop:el.style.marginTop
+ }}));
+ return JSON.stringify(items);
 })()"""
-
         def refresh_preview():
             def on_preview_html(result):
                 current_template = result if result and "reference-layout-v4" in result else template
@@ -1216,18 +1218,51 @@ frame.addEventListener('load',activateDesigner);
 
         def save_template():
             def on_saved_html(result):
-                if not result or "reference-layout-v4" not in result:
-                    QMessageBox.warning(dialog, "ذخیره قالب", "قالب ویرایش‌شده معتبر دریافت نشد؛ تغییری ذخیره نشد.")
-                    return
                 try:
-                    set_setting("invoice_print_template", result)
-                    preview_document.setHtml(self.render_print_template(preview_data, result))
+                    changes = json.loads(result or "[]")
+                    updated_template = template
+                    for item in changes:
+                        tag = str(item.get("tag") or "")
+                        class_name = str(item.get("class") or "")
+                        style = item.get("style") or {}
+                        if tag not in ("table", "div", "p") or not class_name:
+                            continue
+                        declarations = []
+                        for key, css_name in (("width", "width"), ("height", "height"),
+                                              ("marginLeft", "margin-left"), ("marginTop", "margin-top")):
+                            value = str(style.get(key) or "").strip()
+                            if value and re.match(r"^[0-9.]+px$", value):
+                                declarations.append(css_name + ": " + value)
+                        if not declarations:
+                            continue
+                        css_text = "; ".join(declarations) + ";"
+                        pattern = re.compile(
+                            r"<" + re.escape(tag) +
+                            r"(?P<attrs>[^>]*?\\bclass\\s*=\\s*[\"']" + re.escape(class_name) + r"[\"'][^>]*)>",
+                            re.IGNORECASE
+                        )
+                        def add_inline_style(match):
+                            attrs = match.group("attrs")
+                            if re.search(r"\\bstyle\\s*=", attrs, re.IGNORECASE):
+                                attrs = re.sub(
+                                    r"\\bstyle\\s*=\\s*([\"']).*?\\1",
+                                    lambda found: "style=\\\"" + css_text + "\\\"",
+                                    attrs, count=1, flags=re.IGNORECASE
+                                )
+                            else:
+                                attrs += " style=\\\"" + css_text + "\\\""
+                            return "<" + tag + attrs + ">"
+                        updated_template, count = pattern.subn(add_inline_style, updated_template, count=1)
+                    if "reference-layout-v4" not in updated_template:
+                        QMessageBox.warning(dialog, "ذخیره قالب", "قالب معتبر دریافت نشد؛ تغییری ذخیره نشد.")
+                        return
+                    set_setting("invoice_print_template", updated_template)
+                    preview_document.setHtml(self.render_print_template(preview_data, updated_template))
                     preview.updatePreview()
                     QMessageBox.information(dialog, "قالب چاپ", "چیدمان دیداری ذخیره شد.")
                 except Exception as exc:
                     QMessageBox.critical(dialog, "خطا", str(exc))
             designer.page().runJavaScript(extract_template_script, on_saved_html)
-
         buttons = QHBoxLayout()
         preview_button = QPushButton("به‌روزرسانی پیش‌نمایش")
         preview_button.clicked.connect(refresh_preview)
