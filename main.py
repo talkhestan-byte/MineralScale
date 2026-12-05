@@ -1196,7 +1196,8 @@ function setup(){
  let activeElement=null,drag=null;
  function pathOf(el){
   const parts=[];let n=el;
-  const root=d.querySelector('.ticket-v3');\n  while(n&&n!==root&&n!==d.body&&n!==d.documentElement){
+  const root=d.querySelector('.ticket-v3');
+  while(n&&n!==root&&n!==d.body&&n!==d.documentElement){
    let part=n.tagName.toLowerCase();
    if(n.parentElement){const same=Array.from(n.parentElement.children).filter(x=>x.tagName===n.tagName);if(same.length>1)part+=':nth-of-type('+(same.indexOf(n)+1)+')';}
    parts.unshift(part);n=n.parentElement;
