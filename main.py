@@ -15,10 +15,12 @@ from datetime import datetime
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression
 from PyQt5.QtGui import QFont, QTextDocument, QRegularExpressionValidator
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrintPreviewWidget
+QWEBENGINE_IMPORT_ERROR = None
 try:
     from PyQt5.QtWebEngineWidgets import QWebEngineView
-except ImportError:
+except Exception as exc:
     QWebEngineView = None
+    QWEBENGINE_IMPORT_ERROR = "{}: {}".format(type(exc).__name__, exc)
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
@@ -1076,8 +1078,16 @@ table { border-collapse:collapse; table-layout:fixed; }
         if QWebEngineView is None:
             QMessageBox.warning(
                 self, "طراح دیداری قالب چاپ",
-                "برای فعال شدن محیط طراحی دیداری، بسته PyQtWebEngine نصب نیست.\n"
-                "لطفاً وابستگی‌های برنامه را به‌روزرسانی و برنامه را دوباره اجرا کنید."
+                "محیط طراحی دیداری بارگذاری نشد.\n\n"
+                "خطای واقعی: {}\n"
+                "مفسر پایتون: {}\n"
+                "مسیر برنامه: {}\n\n"
+                "اگر مفسر، runtime\\python.exe نیست، برنامه را از پوشه بسته پایه جدید اجرا کنید. "
+                "اگر خطا مربوط به DLL یا Qt است، همین متن را برای پشتیبانی ارسال کنید.".format(
+                    QWEBENGINE_IMPORT_ERROR or "ماژول QtWebEngine در دسترس نیست",
+                    sys.executable,
+                    os.path.dirname(os.path.abspath(__file__))
+                )
             )
             return
 
