@@ -980,7 +980,7 @@ table td, table th { border-spacing:0 !important; }
 </div></body></html>"""
 
     def render_print_template(self, case_data, template):
-        template = re.sub(r'<img\\b[^>]*class=["\\'][^"\\']*standard-logo[^"\\']*["\\'][^>]*>', '', template, flags=re.IGNORECASE)
+        template = re.sub(r'<img\b[^>]*class=["'][^"']*standard-logo[^"']*["'][^>]*>', '', template, flags=re.IGNORECASE)
         border_fix = """
 .ticket-v3 { border:1px solid #222 !important; }
 .ticket-v3 > table { border-collapse:collapse !important; border-spacing:0 !important; border:0 !important; margin:0 !important; }
@@ -992,7 +992,7 @@ table td, table th { border-spacing:0 !important; }
 .financial td { border:1px solid #222 !important; }
 .signature td { border:0 !important; border-top:1px solid #222 !important; }
 """
-        template = re.sub(r"</style>", border_fix + "\\n</style>", template, count=1, flags=re.IGNORECASE)
+        template = re.sub(r"</style>", border_fix + "\n</style>", template, count=1, flags=re.IGNORECASE)
         customer = case_data.get("customer", {}) or {}
         driver = case_data.get("driver", {}) or {}
         vehicle = case_data.get("vehicle", {}) or {}
@@ -1227,6 +1227,10 @@ frame.addEventListener('load',setup);
                         updated_template = updated_template.replace(old, new, 1)
                     elif original in updated_template:
                         updated_template = updated_template.replace(original, new, 1)
+                    else:
+                        decoded = html_lib.unescape(original)
+                        if decoded in updated_template:
+                            updated_template = updated_template.replace(decoded, new, 1)
             additions = [str(x.get("text") or "") for x in payload.get("texts", []) if x.get("isNew") and str(x.get("text") or "").strip()]
             if additions:
                 html_additions = "".join('<div class="__ms_added_text">{}</div>'.format(html_lib.escape(t)) for t in additions)
