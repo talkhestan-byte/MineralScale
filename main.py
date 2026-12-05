@@ -937,7 +937,7 @@ table td, table th { border-spacing:0 !important; }
 .info { width:100%; height:12mm; direction:ltr; }
 .info td { border-bottom:1px solid #222; padding:.35mm .6mm; font-size:7pt; line-height:1.55; vertical-align:middle; direction:rtl; }
 .info-left { width:12%; text-align:center; }
-.info-center { width:56%; text-align:center; }
+.info-center { width:68%; text-align:center; }
 .info-right { width:32%; text-align:right; }
 .goods { width:100%; direction:rtl; }
 .goods th,.goods td { border:1px solid #222; text-align:center; padding:.5mm .25mm; }
@@ -987,6 +987,7 @@ table td, table th { border-spacing:0 !important; }
 .header td,.info td { border-left:0 !important; border-right:0 !important; border-top:0 !important; border-bottom:1px solid #222 !important; }
 .goods { border-collapse:collapse !important; border-spacing:0 !important; }
 .goods th,.goods td { border:1px solid #222 !important; }
+.goods tr:first-child th { border-top:0 !important; }
 .under-table,.financial,.signature { border-collapse:collapse !important; border-spacing:0 !important; }
 .under-table > tbody > tr > td { border:0 !important; }
 .financial td { border:1px solid #222 !important; }
