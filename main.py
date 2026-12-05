@@ -981,8 +981,12 @@ table td, table th { border-spacing:0 !important; }
 
     def render_print_template(self, case_data, template):
         template = re.sub(r"<img\b[^>]*class=['\"][^'\"]*standard-logo[^'\"]*['\"][^>]*>", '', template, flags=re.IGNORECASE)
+        template = re.sub(r"<td\b[^>]*class=['\"]info-left['\"][^>]*>.*?</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
         border_fix = """
 .ticket-v3 { border:1px solid #222 !important; }
+.info-left { display:none !important; }
+.info-center { width:68% !important; }
+.info-right { width:32% !important; }
 .ticket-v3 > table { border-collapse:collapse !important; border-spacing:0 !important; border:0 !important; margin:0 !important; }
 .header td,.info td { border-left:0 !important; border-right:0 !important; border-top:0 !important; border-bottom:1px solid #222 !important; }
 .goods { border-collapse:collapse !important; border-spacing:0 !important; }
