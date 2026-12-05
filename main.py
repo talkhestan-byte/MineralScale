@@ -1068,13 +1068,17 @@ table { border-collapse:collapse; table-layout:fixed; }
         return prefix + "".join(copies) + suffix
 
     def open_print_template_editor(self):
-        dialog = QDialog(self)
+        # ویرایشگر باید یک پنجره مستقل و قابل بزرگ‌نمایی باشد؛
+        # اندازه ثابت پنجره کاری نباید مانع نمایش تمام‌صفحه آن شود.
+        dialog = QDialog(self, Qt.Window)
         dialog.setWindowTitle("طراحی، ویرایش و پیش‌نمایش برگه چاپ")
-        dialog.resize(1120, 760)
+        dialog.setMinimumSize(900, 600)
+        dialog.resize(1440, 900)
         layout = QVBoxLayout(dialog)
         help_label = QLabel(
-            "قالب HTML برگه چاپ را در سمت راست ویرایش کنید؛ با به‌روزرسانی پیش‌نمایش، "
-            "نتیجه را در سمت چپ ببینید. تغییرات پس از ذخیره برای چاپ‌های بعدی باقی می‌ماند."
+            "محیط طراحی برگه چاپ: کد قالب را در سمت راست ویرایش کنید و نتیجه را در سمت چپ ببینید. "
+            "این پنجره مستقل است؛ می‌توانید آن را تمام‌صفحه یا در اندازه دلخواه باز کنید. "
+            "تغییرات پس از ذخیره برای چاپ‌های بعدی باقی می‌ماند."
         )
         help_label.setWordWrap(True)
         layout.addWidget(help_label)
@@ -1142,6 +1146,9 @@ table { border-collapse:collapse; table-layout:fixed; }
         buttons.addWidget(close_button)
         layout.addLayout(buttons)
         refresh_preview()
+        # باز شدن تمام‌صفحه؛ کاربر همچنان می‌تواند از کنترل‌های عادی پنجره
+        # برای بازگرداندن اندازه یا تغییر دستی ابعاد استفاده کند.
+        dialog.showMaximized()
         dialog.exec_()
 
     def print_last_invoice(self):
