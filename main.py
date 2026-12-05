@@ -1208,51 +1208,58 @@ frame.addEventListener('load',activateDesigner);
  }}));
  return JSON.stringify(items);
 })()"""
+        def apply_visual_changes(result):
+            changes = json.loads(result or "[]")
+            updated_template = template
+            for item in changes:
+                tag = str(item.get("tag") or "")
+                class_name = str(item.get("class") or "")
+                style = item.get("style") or {}
+                if tag not in ("table", "div", "p") or not class_name:
+                    continue
+                declarations = []
+                for key, css_name in (("width", "width"), ("height", "height"),
+                                      ("marginLeft", "margin-left"), ("marginTop", "margin-top")):
+                    value = str(style.get(key) or "").strip()
+                    if value and re.match(r"^[0-9.]+px$", value):
+                        declarations.append(css_name + ": " + value)
+                if not declarations:
+                    continue
+                css_text = "; ".join(declarations) + ";"
+                pattern = re.compile(
+                    r"<" + re.escape(tag) +
+                    r"(?P<attrs>[^>]*?\bclass\s*=\s*[\"']" + re.escape(class_name) + r"[\"'][^>]*)>",
+                    re.IGNORECASE
+                )
+                def add_inline_style(match):
+                    attrs = match.group("attrs")
+                    if re.search(r"\bstyle\s*=", attrs, re.IGNORECASE):
+                        attrs = re.sub(
+                            r"\bstyle\s*=\s*([\"']).*?\1",
+                            lambda found: 'style="' + css_text + '"',
+                            attrs, count=1, flags=re.IGNORECASE
+                        )
+                    else:
+                        attrs += ' style="' + css_text + '"'
+                    return "<" + tag + attrs + ">"
+                updated_template, count = pattern.subn(add_inline_style, updated_template, count=1)
+            return updated_template
+
         def refresh_preview():
             def on_preview_html(result):
-                current_template = result if result and "reference-layout-v4" in result else template
-                html = self.render_print_template(preview_data, current_template)
-                preview_document.setHtml(html)
-                preview.updatePreview()
+                try:
+                    current_template = apply_visual_changes(result)
+                    html = self.render_print_template(preview_data, current_template)
+                    preview_document.setHtml(html)
+                    preview.updatePreview()
+                except Exception as exc:
+                    QMessageBox.warning(dialog, "پیش‌نمایش", str(exc))
             designer.page().runJavaScript(extract_template_script, on_preview_html)
 
         def save_template():
             def on_saved_html(result):
                 try:
-                    changes = json.loads(result or "[]")
-                    updated_template = template
-                    for item in changes:
-                        tag = str(item.get("tag") or "")
-                        class_name = str(item.get("class") or "")
-                        style = item.get("style") or {}
-                        if tag not in ("table", "div", "p") or not class_name:
-                            continue
-                        declarations = []
-                        for key, css_name in (("width", "width"), ("height", "height"),
-                                              ("marginLeft", "margin-left"), ("marginTop", "margin-top")):
-                            value = str(style.get(key) or "").strip()
-                            if value and re.match(r"^[0-9.]+px$", value):
-                                declarations.append(css_name + ": " + value)
-                        if not declarations:
-                            continue
-                        css_text = "; ".join(declarations) + ";"
-                        pattern = re.compile(
-                            r"<" + re.escape(tag) +
-                            r"(?P<attrs>[^>]*?\\bclass\\s*=\\s*[\"']" + re.escape(class_name) + r"[\"'][^>]*)>",
-                            re.IGNORECASE
-                        )
-                        def add_inline_style(match):
-                            attrs = match.group("attrs")
-                            if re.search(r"\\bstyle\\s*=", attrs, re.IGNORECASE):
-                                attrs = re.sub(
-                                    r"\\bstyle\\s*=\\s*([\"']).*?\\1",
-                                    lambda found: "style=\\\"" + css_text + "\\\"",
-                                    attrs, count=1, flags=re.IGNORECASE
-                                )
-                            else:
-                                attrs += " style=\\\"" + css_text + "\\\""
-                            return "<" + tag + attrs + ">"
-                        updated_template, count = pattern.subn(add_inline_style, updated_template, count=1)
+                    updated_template = apply_visual_changes(result)
                     if "reference-layout-v4" not in updated_template:
                         QMessageBox.warning(dialog, "ذخیره قالب", "قالب معتبر دریافت نشد؛ تغییری ذخیره نشد.")
                         return
