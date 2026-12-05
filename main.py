@@ -980,7 +980,7 @@ table td, table th { border-spacing:0 !important; }
 </div></body></html>"""
 
     def render_print_template(self, case_data, template):
-        template = re.sub(r"<img\b[^>]*class=['"][^'"]*standard-logo[^'"]*['"][^>]*>", '', template, flags=re.IGNORECASE)
+        template = re.sub(r"<img\b[^>]*class=['\"][^'\"]*standard-logo[^'\"]*['\"][^>]*>", '', template, flags=re.IGNORECASE)
         border_fix = """
 .ticket-v3 { border:1px solid #222 !important; }
 .ticket-v3 > table { border-collapse:collapse !important; border-spacing:0 !important; border:0 !important; margin:0 !important; }
