@@ -1156,6 +1156,14 @@ table td, table th { border-spacing:0 !important; }
         selected_info.setObjectName("selectedInfo")
         layout.addWidget(selected_info)
 
+        text_tools = QHBoxLayout()
+        add_text_button = QPushButton("افزودن متن ثابت")
+        remove_text_button = QPushButton("حذف متن ثابت انتخاب‌شده")
+        text_tools.addWidget(add_text_button)
+        text_tools.addWidget(remove_text_button)
+        text_tools.addStretch(1)
+        layout.addLayout(text_tools)
+
         editor_shell = r"""<!doctype html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <style>
@@ -1209,6 +1217,23 @@ function activateDesigner(){
    d.addEventListener('pointermove',move);d.addEventListener('pointerup',up);
  },true);
 }
+window.__msAddText=function(value){
+ const text=String(value||'').trim();if(!text)return;
+ const target=d.querySelector('.ticket-v3')||d.body;
+ const el=d.createElement('div');el.className='__ms_custom_text';
+ el.textContent=text;el.style.cssText='position:relative;margin:2mm 0;padding:1mm;font-size:8pt;min-height:5mm;border:1px dashed #888;';
+ target.appendChild(el);select(el);
+};
+window.__msRemoveText=function(){
+ if(!selected)return 'ابتدا متن موردنظر را انتخاب کنید.';
+ const text=(selected.innerText||selected.textContent||'').trim();
+ if(!text)return 'عنصر انتخاب‌شده متن ندارد.';
+ if(selected.querySelector('table,div,p,img'))return 'فقط متن مستقل قابل حذف است؛ این بخش ساختاری حذف نشد.';
+ if(/\\{\\{|\\}\\}/.test(text))return 'متن دارای داده متغیر است و حذف آن مجاز نیست.';
+ deletedTexts.push(text);selected.remove();selected=null;
+ parent.document.getElementById('selectedInfo').textContent='متن ثابت برای حذف از قالب علامت‌گذاری شد.';
+ return 'متن ثابت انتخاب‌شده حذف شد.';
+};
 frame.addEventListener('load',activateDesigner);
 </script></body></html>"""
         designer.setHtml(editor_shell)
@@ -1220,7 +1245,7 @@ frame.addEventListener('load',activateDesigner);
 
         extract_template_script = r"""(function(){
  const f=document.getElementById('stage'),d=f&&f.contentDocument;
- if(!d||!d.documentElement)return '[]';
+ if(!d||!d.documentElement)return JSON.stringify({items:[],deleted:[]});
  const items=Array.from(d.querySelectorAll('table,div,p')).filter(el=>
    el.className&&typeof el.className==='string'&&
    (el.style.width||el.style.height||el.style.marginLeft||el.style.marginTop)
@@ -1228,10 +1253,15 @@ frame.addEventListener('load',activateDesigner);
    width:el.style.width,height:el.style.height,
    marginLeft:el.style.marginLeft,marginTop:el.style.marginTop
  }}));
- return JSON.stringify(items);
+ return JSON.stringify({items:items,deleted:(f.contentWindow.__msDeletedTexts||[])});
 })()"""
         def apply_visual_changes(result):
-            changes = json.loads(result or "[]")
+            payload = json.loads(result or "{}")
+            if isinstance(payload, list):
+                changes, deleted_texts = payload, []
+            else:
+                changes = payload.get("items") or []
+                deleted_texts = payload.get("deleted") or []
             updated_template = template
             for item in changes:
                 tag = str(item.get("tag") or "")
@@ -1265,7 +1295,30 @@ frame.addEventListener('load',activateDesigner);
                         attrs += ' style="' + css_text + '"'
                     return "<" + tag + attrs + ">"
                 updated_template, count = pattern.subn(add_inline_style, updated_template, count=1)
+            for fixed_text in deleted_texts:
+                fixed_text = str(fixed_text or "").strip()
+                if fixed_text:
+                    updated_template = updated_template.replace(html_lib.escape(fixed_text), "")
+                    updated_template = updated_template.replace(fixed_text, "")
             return updated_template
+
+        def add_fixed_text():
+            value, accepted = QInputDialog.getText(dialog, "افزودن متن ثابت", "متن موردنظر:")
+            if accepted and value.strip():
+                designer.page().runJavaScript(
+                    "document.getElementById('stage').contentWindow.__msAddText(" +
+                    json.dumps(value, ensure_ascii=False) + ")"
+                )
+
+        def remove_fixed_text():
+            def on_removed(message):
+                selected_info.setText(str(message or ""))
+            designer.page().runJavaScript(
+                "document.getElementById('stage').contentWindow.__msRemoveText()", on_removed
+            )
+
+        add_text_button.clicked.connect(add_fixed_text)
+        remove_text_button.clicked.connect(remove_fixed_text)
 
         def refresh_preview():
             def on_preview_html(result):
