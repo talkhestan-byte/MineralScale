@@ -1192,7 +1192,7 @@ function setup(){
  nodes.forEach((n,i)=>{const sp=d.createElement('span');sp.setAttribute('data-ms-static','1');sp.setAttribute('data-ms-id','s'+i);sp.setAttribute('data-ms-original',n.nodeValue);sp.textContent=n.nodeValue;n.parentNode.replaceChild(sp,n);});
  d.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-ms-static="1"]');
-  if(t){if(activeText)activeText.removeAttribute('data-ms-active');activeText=t;t.setAttribute('data-ms-active','1');parent.document.getElementById('selectedInfo').textContent='متن انتخاب‌شده: '+t.textContent;}
+  if(t){if(activeText)activeText.removeAttribute('data-ms-active');activeText=t;t.setAttribute('data-ms-active','1');}
  },true);
  window.__msEdit=function(v){if(!activeText)return 'ابتدا روی یک متن ثابت کلیک کنید.';activeText.textContent=String(v);return 'متن ویرایش شد.';};
  window.__msDelete=function(){if(!activeText)return 'ابتدا روی یک متن ثابت کلیک کنید.';activeText.textContent='';return 'متن حذف شد.';};
