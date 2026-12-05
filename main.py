@@ -1183,6 +1183,8 @@ function activateDesigner(){
  css.textContent='[data-ms-selected="1"]{outline:2px solid #1976d2!important;outline-offset:1px!important;position:relative!important} .__ms_resize{position:absolute;left:-7px;bottom:-7px;width:14px;height:14px;background:#1976d2;border:2px solid white;border-radius:3px;z-index:2147483647;cursor:nwse-resize}';
  d.head.appendChild(css);
  let selected=null;
+ const deletedTexts=[];window.__msDeletedTexts=deletedTexts;
+ const addedTexts=[];window.__msAddedTexts=addedTexts;
  function select(el){
    if(selected){selected.removeAttribute('data-ms-selected');const h=selected.querySelector(':scope > .__ms_resize');if(h)h.remove();}
    selected=el;selected.setAttribute('data-ms-selected','1');
@@ -1221,8 +1223,8 @@ window.__msAddText=function(value){
  const text=String(value||'').trim();if(!text)return;
  const target=d.querySelector('.ticket-v3')||d.body;
  const el=d.createElement('div');el.className='__ms_custom_text';
- el.textContent=text;el.style.cssText='position:relative;margin:2mm 0;padding:1mm;font-size:8pt;min-height:5mm;border:1px dashed #888;';
- target.appendChild(el);select(el);
+ el.textContent=text;el.style.cssText='position:relative;margin:2mm 0;padding:1mm;font-size:8pt;min-height:5mm;';
+ target.appendChild(el);addedTexts.push(text);select(el);
 };
 window.__msRemoveText=function(){
  if(!selected)return 'ابتدا متن موردنظر را انتخاب کنید.';
@@ -1253,15 +1255,16 @@ frame.addEventListener('load',activateDesigner);
    width:el.style.width,height:el.style.height,
    marginLeft:el.style.marginLeft,marginTop:el.style.marginTop
  }}));
- return JSON.stringify({items:items,deleted:(f.contentWindow.__msDeletedTexts||[])});
+ return JSON.stringify({items:items,deleted:(f.contentWindow.__msDeletedTexts||[]),added:(f.contentWindow.__msAddedTexts||[])});
 })()"""
         def apply_visual_changes(result):
             payload = json.loads(result or "{}")
             if isinstance(payload, list):
-                changes, deleted_texts = payload, []
+                changes, deleted_texts, added_texts = payload, [], []
             else:
                 changes = payload.get("items") or []
                 deleted_texts = payload.get("deleted") or []
+                added_texts = payload.get("added") or []
             updated_template = template
             for item in changes:
                 tag = str(item.get("tag") or "")
@@ -1300,6 +1303,9 @@ frame.addEventListener('load',activateDesigner);
                 if fixed_text:
                     updated_template = updated_template.replace(html_lib.escape(fixed_text), "")
                     updated_template = updated_template.replace(fixed_text, "")
+            if added_texts:
+                additions = "".join('<div class="__ms_custom_text">{}</div>'.format(html_lib.escape(str(value))) for value in added_texts if str(value).strip())
+                updated_template = re.sub(r'(</div>\\s*</div>\\s*</body>)', lambda m: additions + m.group(1), updated_template, count=1, flags=re.IGNORECASE)
             return updated_template
 
         def add_fixed_text():
