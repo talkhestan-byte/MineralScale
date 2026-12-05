@@ -12,8 +12,8 @@ import re
 import html as html_lib
 from datetime import datetime
 
-from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl
-from PyQt5.QtGui import QFont, QTextDocument
+from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression
+from PyQt5.QtGui import QFont, QTextDocument, QRegularExpressionValidator
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrintPreviewWidget
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -41,6 +41,21 @@ from client.sync import run_sync_loop, get_server_url, is_sync_enabled
 
 
 APP_TITLE = "MineralScale | فروش و مدیریت باسکول"
+
+
+def configure_line_input(widget, pattern, max_length=80):
+    """Apply a field-specific whitelist and a compact width for ten digits."""
+    widget.setValidator(QRegularExpressionValidator(QRegularExpression(pattern), widget))
+    widget.setMaxLength(max_length)
+    widget.setFixedWidth(110)
+    return widget
+
+
+def standard_logo_data():
+    logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Logo-Standard-Iran-New.png")
+    with open(logo_path, "rb") as logo_file:
+        import base64
+        return base64.b64encode(logo_file.read()).decode("ascii")
 
 
 class ScaleWorker(QThread):
@@ -93,9 +108,16 @@ class PlateInput(QWidget):
         self.right = QLineEdit()
         self.right.setMaxLength(3)
         self.right.setPlaceholderText("543")
-        for field, width in ((self.left, 48), (self.middle, 48), (self.letter, 42), (self.right, 58)):
+        for field, width, pattern, max_length in (
+            (self.left, 48, r"[0-9۰-۹]{0,2}", 2),
+            (self.middle, 48, r"[0-9۰-۹]{0,2}", 2),
+            (self.letter, 42, r"[\p{L}]{0,1}", 1),
+            (self.right, 58, r"[0-9۰-۹]{0,3}", 3)
+        ):
             field.setAlignment(Qt.AlignCenter)
             field.setMaximumWidth(width)
+            field.setValidator(QRegularExpressionValidator(QRegularExpression(pattern), field))
+            field.setMaxLength(max_length)
             layout.addWidget(field)
         self.setValue(value)
 
@@ -209,8 +231,8 @@ class MineralScaleWindow(QMainWindow):
         # اطلاعات اصلی در یک چیدمان فشرده و بدون پنجره انتخاب جداگانه
         top = QGridLayout()
         top.setContentsMargins(2, 2, 2, 2)
-        top.setHorizontalSpacing(6)
-        top.setVerticalSpacing(4)
+        top.setHorizontalSpacing(2)
+        top.setVerticalSpacing(3)
         self.customer_combo = QComboBox()
         self.vehicle_combo = QComboBox()
         self.product_combo = QComboBox()
@@ -221,21 +243,19 @@ class MineralScaleWindow(QMainWindow):
         self.invoice_type.addItems(["عادی", "پیش‌فاکتور"])
         self.customer_combo.hide()
 
-        self.customer_code_input = QLineEdit()
+        self.customer_code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
         self.customer_code_input.setPlaceholderText("کد مشتری")
-        self.customer_code_input.setMaximumWidth(175)
         self.customer_code_input.editingFinished.connect(self.lookup_customer_by_code)
         self.customer_code_input.installEventFilter(self)
         self.master_selection_label = QLabel("برای انتخاب مشتری، در کادر کد مشتری کلید فاصله را بزنید.")
         self.master_selection_label.setWordWrap(True)
 
-        self.driver_name_input = QLineEdit()
+        self.driver_name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
         self.driver_name_input.setPlaceholderText("نام راننده")
-        self.driver_phone_input = QLineEdit()
+        self.driver_phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,11}", 11)
         self.driver_phone_input.setPlaceholderText("تلفن راننده")
-        for widget in (self.vehicle_combo, self.sale_type, self.invoice_type,
-                       self.driver_name_input, self.driver_phone_input):
-            widget.setMaximumWidth(205)
+        for widget in (self.vehicle_combo, self.sale_type, self.invoice_type):
+            widget.setMaximumWidth(110)
 
         top.addWidget(QLabel("کد مشتری:"), 0, 0)
         top.addWidget(self.customer_code_input, 0, 1)
@@ -250,9 +270,8 @@ class MineralScaleWindow(QMainWindow):
         top.addWidget(QLabel("نوع صدور:"), 2, 2)
         top.addWidget(self.invoice_type, 2, 3)
         top.addWidget(self.master_selection_label, 3, 0, 1, 4)
-        self.region = QLineEdit()
+        self.region = configure_line_input(QLineEdit(), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,80}", 80)
         self.region.setPlaceholderText("مقصد حمل")
-        self.region.setMaximumWidth(205)
         top.addWidget(QLabel("مقصد:"), 4, 0)
         top.addWidget(self.region, 4, 1)
         # ورودی‌ها کنار لیبل‌ها باقی بمانند؛ فضای اضافه در انتهای چیدمان خالی می‌ماند.
@@ -261,8 +280,8 @@ class MineralScaleWindow(QMainWindow):
         weigh_box = QGroupBox("توزین باسکول")
         weigh_layout = QGridLayout(weigh_box)
         weigh_layout.setContentsMargins(6, 5, 6, 5)
-        weigh_layout.setHorizontalSpacing(6)
-        weigh_layout.setVerticalSpacing(4)
+        weigh_layout.setHorizontalSpacing(2)
+        weigh_layout.setVerticalSpacing(3)
         self.weight_display = QLabel("0")
         self.weight_display.setObjectName("weightDisplay")
         self.weight_display.setAlignment(Qt.AlignCenter)
@@ -272,14 +291,14 @@ class MineralScaleWindow(QMainWindow):
         self.manual_tare = QSpinBox()
         self.manual_tare.setRange(0, 1000000)
         self.manual_tare.setSuffix("")
-        self.manual_tare.setMaximumWidth(220)
+        self.manual_tare.setMaximumWidth(110)
         self.manual_tare.setButtonSymbols(QSpinBox.NoButtons)
         self.manual_tare.setToolTip("وزن خالی؛ از باسکول دریافت می‌شود و در صورت نیاز قابل اصلاح دستی است.")
         self.manual_tare.valueChanged.connect(self.update_totals)
         self.gross_weight_input = QSpinBox()
         self.gross_weight_input.setRange(0, 1000000)
         self.gross_weight_input.setSuffix("")
-        self.gross_weight_input.setMaximumWidth(220)
+        self.gross_weight_input.setMaximumWidth(110)
         self.gross_weight_input.setReadOnly(True)
         self.gross_weight_input.setButtonSymbols(QSpinBox.NoButtons)
         self.gross_weight_input.setButtonSymbols(QSpinBox.NoButtons)
@@ -299,8 +318,8 @@ class MineralScaleWindow(QMainWindow):
         goods_box = QGroupBox("مصالح و محاسبه مبلغ")
         goods = QGridLayout(goods_box)
         goods.setContentsMargins(6, 5, 6, 5)
-        goods.setHorizontalSpacing(6)
-        goods.setVerticalSpacing(4)
+        goods.setHorizontalSpacing(2)
+        goods.setVerticalSpacing(3)
         self.unit_price = QDoubleSpinBox()
         self.unit_price.setMaximum(999999999999)
         self.unit_price.setDecimals(0)
@@ -334,7 +353,7 @@ class MineralScaleWindow(QMainWindow):
         self.total_value.setObjectName("totalAmount")
         for widget in (self.product_combo, self.unit_price, self.vat_rate,
                        self.freight_type, self.region, self.freight, self.discount):
-            widget.setMaximumWidth(210)
+            widget.setMaximumWidth(110)
 
         goods.addWidget(QLabel("مصالح:"), 0, 0)
         goods.addWidget(self.product_combo, 0, 1)
@@ -395,7 +414,7 @@ class MineralScaleWindow(QMainWindow):
         dialog.setWindowTitle("انتخاب مشتری")
         dialog.setMinimumSize(620, 430)
         layout = QVBoxLayout(dialog)
-        search = QLineEdit()
+        search = configure_line_input(QLineEdit(), r"[^\x00-\x1F<>]{0,100}", 100)
         search.setPlaceholderText("جستجو بر اساس کد، نام یا شماره تماس مشتری")
         layout.addWidget(search)
         table = QTableWidget()
@@ -718,8 +737,9 @@ class MineralScaleWindow(QMainWindow):
         if not customer or not vehicle or not product or not driver["name"]:
             QMessageBox.warning(self, "اطلاعات ناقص", "مشتری، نام راننده، خودرو و مصالح را تکمیل کنید.")
             return
-        if not driver["phone"]:
-            QMessageBox.warning(self, "اطلاعات راننده", "شماره تلفن راننده را وارد کنید.")
+        if not re.fullmatch(r"[\d۰-۹]{11}", driver["phone"]):
+            QMessageBox.warning(self, "اطلاعات راننده", "شماره تلفن باید دقیقاً ۱۱ رقم باشد.")
+            self.driver_phone_input.setFocus()
             return
         tare = int(self.manual_tare.value())
         if tare <= 0:
@@ -847,7 +867,7 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.critical(self, "خطا در ثبت فاکتور", str(exc))
 
     def default_print_template(self):
-        logo_data = "iVBORw0KGgoAAAANSUhEUgAAALcAAACiCAAAAAAmHgNrAAADEElEQVR42u2b246kMAxEUxH//8u1Tzvi0gQ7hFDudp56JMQcTPkSO4Al5KoluZM7uZP7t7mXgfdC4er39bqTOkDPf3pk8W17d7+mDnYRfQNR/dJJvgwSJ/xKxfFv3vFL4r6798Kzm5uv+KUbXCCecI0OI7mGX5LFlbF04gl9qVaoPqErcyvVVR5wqXrQAa5Vx9rBxepvM7javsEKLrffMSZMvX0aTQYX3F+awBX3xQypE1ulIsltUEr2feYaXNTejOyXEbkZ295InWgIJe09V+Bp70EFk3EtJSZ46mTuq0l7z12LBga9/rsIU7eSfep7bjivErpAzl3nGBwbtVCde/0A6CJ/XyfrGaDdQxXi99roseaua1iEml96J8Y3dbI/e9E4i7E5t4Cjnbka0l9rxXUeAvvXiv2Lxllq2V55chmsXYhencCZqo1JhbPml7Q9GcwG6J9fYvyDoOcGs+aXo44fGjPm1LzDze+TJ/0fV9pBpXof9MaboM2ynfNLDBEKB0gi2hww7Ny1b36JG0Fk2qHmWp53zCcMnn2IuQav3sDZlhR/3N6XNqyly+Cv1zO166ZwYOGewU3cgz8uabbPjL01mOrBv02eZYtnsQ4e8tk6RKDzU1bt3SjdaTQMEHgtA8A55JJROoGRxGBJnm0Zuh/ng/81uhg4NkFOGiUD7Nu806e4gRf97QMGrTpZfSKBIrrqhRMhEre/ratSf29mAIjDvesOIwz3LuTKkVdrihMjX5oZ8dgNZgDuT83H177SdNaxJ8UH1Lk7ClCZ/bwiuW2/w6DcemvRdDsPNyLZO/uxyf178UQ4cDe4GUsnTH0n9zdzzxzvpL2Tezp3IIF/l04QjJthwL8tniAWN6OA14C1d1vfiMUdRCmteIJQ3AwBXpvb4ljzYgbQytWcWxX8cs7d8W3ki/FEenZZynmfjTiExEmpFKa8DcsJuq46YNg7oo9bxiPp0HcpqoNLy75BGPxqPq8avxeDuhTRwbnBYZT64LgLphCN584+RHInd3Ind3Ind3Ind3Ind3In9/Nb1n/1gLFjAzCahwAAAABJRU5ErkJggg=="
+        logo_data = standard_logo_data()
         return """<!doctype html>
 <html lang="fa" dir="rtl">
 <head><meta charset="utf-8"><style>
@@ -860,7 +880,7 @@ table { border-collapse:collapse; table-layout:fixed; }
 .header { width:100%; height:22mm; direction:ltr; }
 .header td { vertical-align:middle; border-bottom:1px solid #222; }
 .header-logo { width:22%; text-align:left; direction:rtl; padding-left:1mm; }
-.company-logo { width:14mm; height:11mm; object-fit:contain; display:block; }
+.company-logo { width:10mm; height:8mm; object-fit:contain; display:block; }
 .header-title { width:49%; text-align:center; direction:rtl; }
 .company-name { font-size:12pt; font-weight:bold; line-height:1.55; }
 .document-title { font-size:10pt; font-weight:bold; }
@@ -920,6 +940,17 @@ table { border-collapse:collapse; table-layout:fixed; }
 </div></body></html>""".replace("LOGODATA", logo_data)
 
     def render_print_template(self, case_data, template):
+        # Replace legacy embedded logos too, including templates already saved in local settings.
+        logo_data = standard_logo_data()
+        template = re.sub(
+            r'(<img class="company-logo" src=")data:image/png;base64,[^"]*(")',
+            lambda match: match.group(1) + "data:image/png;base64," + logo_data + match.group(2),
+            template
+        )
+        template = template.replace(
+            ".company-logo { width:14mm; height:11mm;",
+            ".company-logo { width:10mm; height:8mm;"
+        )
         customer = case_data.get("customer", {}) or {}
         driver = case_data.get("driver", {}) or {}
         vehicle = case_data.get("vehicle", {}) or {}
@@ -1244,6 +1275,8 @@ table { border-collapse:collapse; table-layout:fixed; }
         dialog.setModal(True)
         dialog.resize(430, 250)
         form = QFormLayout(dialog)
+        form.setHorizontalSpacing(3)
+        form.setVerticalSpacing(4)
         form.addRow(QLabel("مشتری: {}".format(customer.get("name", ""))))
         limit_input = QDoubleSpinBox()
         limit_input.setRange(0, 999999999999999)
@@ -1301,7 +1334,12 @@ table { border-collapse:collapse; table-layout:fixed; }
         dialog.setModal(True)
         dialog.resize(520, 360)
         form = QFormLayout(dialog)
-        name_input = QLineEdit((product or {}).get("name", ""))
+        form.setHorizontalSpacing(3)
+        form.setVerticalSpacing(4)
+        name_input = configure_line_input(
+            QLineEdit((product or {}).get("name", "")),
+            r"[\p{L}\p{M}\p{N} ،,()./_-]{0,80}", 80
+        )
         price_input = QDoubleSpinBox()
         price_input.setRange(0, 999999999999)
         price_input.setDecimals(0)
@@ -1323,8 +1361,9 @@ table { border-collapse:collapse; table-layout:fixed; }
         form.addRow(buttons)
         if dialog.exec_() != QDialog.Accepted:
             return
-        if not name_input.text().strip():
-            QMessageBox.warning(self, "اطلاعات ناقص", "نام مصالح را وارد کنید.")
+        if not name_input.text().strip() or not re.fullmatch(r"[\w\s،,()./_-]+", name_input.text().strip(), re.UNICODE):
+            QMessageBox.warning(self, "اطلاعات نامعتبر", "نام مصالح را با حروف و اعداد معتبر وارد کنید.")
+            name_input.setFocus()
             return
         try:
             if product:
@@ -1504,6 +1543,8 @@ table { border-collapse:collapse; table-layout:fixed; }
         dialog.setModal(True)
         dialog.resize(520, 390)
         form = QFormLayout(dialog)
+        form.setHorizontalSpacing(3)
+        form.setVerticalSpacing(4)
 
         plate_input = PlateInput((vehicle or {}).get("plate", ""))
         tare_input = QSpinBox()
@@ -1527,9 +1568,15 @@ table { border-collapse:collapse; table-layout:fixed; }
                 index = type_input.count() - 1
             type_input.setCurrentIndex(index)
 
-        driver_name_input = QLineEdit(str((vehicle or {}).get("driver_name") or ""))
+        driver_name_input = configure_line_input(
+            QLineEdit(str((vehicle or {}).get("driver_name") or "")),
+            r"[\p{L}\p{M} .'-]{0,60}", 60
+        )
         driver_name_input.setPlaceholderText("نام راننده")
-        driver_phone_input = QLineEdit(str((vehicle or {}).get("driver_phone") or ""))
+        driver_phone_input = configure_line_input(
+            QLineEdit(str((vehicle or {}).get("driver_phone") or "")),
+            r"[0-9۰-۹]{0,11}", 11
+        )
         driver_phone_input.setPlaceholderText("شماره موبایل راننده")
         scale_hint = QLabel(
             "وزن خالی از باسکول به‌صورت خودکار خوانده می‌شود؛ "
@@ -1594,6 +1641,14 @@ table { border-collapse:collapse; table-layout:fixed; }
         plate = plate_input.text()
         if not plate:
             QMessageBox.warning(self, "پلاک نامعتبر", "هر چهار قسمت پلاک را کامل کنید؛ نمونه: 18 34پ543")
+            return
+        if driver_name_input.text().strip() and not re.fullmatch(r"[\w\s.'’-]+", driver_name_input.text().strip(), re.UNICODE):
+            QMessageBox.warning(self, "نام راننده", "نام راننده فقط می‌تواند شامل حروف و فاصله باشد.")
+            driver_name_input.setFocus()
+            return
+        if driver_phone_input.text().strip() and not re.fullmatch(r"[0-9۰-۹]{11}", driver_phone_input.text().strip()):
+            QMessageBox.warning(self, "شماره موبایل", "شماره موبایل باید دقیقاً ۱۱ رقم باشد.")
+            driver_phone_input.setFocus()
             return
         if tare_input.value() <= 0:
             manual_value, accepted = QInputDialog.getInt(
