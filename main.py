@@ -984,8 +984,8 @@ table td, table th { border-spacing:0 !important; }
         template = re.sub(r"<(?:svg|picture)\b[^>]*>.*?</(?:svg|picture)>", "", template, flags=re.IGNORECASE | re.DOTALL)
         template = re.sub(r"<img\b[^>]*?/?>", "", template, flags=re.IGNORECASE | re.DOTALL)
         template = re.sub(r"<(?:div|td|span)\b[^>]*(?:standard[-_]logo|logo-standard|standard_logo)[^>]*>.*?</(?:div|td|span)>", "", template, flags=re.IGNORECASE | re.DOTALL)
-        template = re.sub(r"\sstyle=(['""])[^'""]*background(?:-image)?\s*:[^'""]*\1", "", template, flags=re.IGNORECASE | re.DOTALL)
-        template = re.sub(r"<td\b[^>]*class=['""][^'""]*info-left[^'""]*['""][^>]*>.*?</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r'\sstyle="[^"]*background(?:-image)?\s*:[^"]*"', "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r'<td\b[^>]*class="[^"]*info-left[^"]*"[^>]*>.*?</td>', "", template, flags=re.IGNORECASE | re.DOTALL)
         border_fix = """
 /* یک قاب بیرونی؛ جدول‌های تو در تو قاب مستقل ندارند */
 .ticket-v3 { border:1px solid #222 !important; padding:0 !important; overflow:hidden; }
