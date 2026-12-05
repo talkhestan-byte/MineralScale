@@ -978,7 +978,7 @@ table { border-collapse:collapse; table-layout:fixed; }
 <div>نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}</div></td></tr></table>
 <div class="moisture">حداکثر درصد رطوبت مصالح: ۰/۵</div>
 <table class="signature"><tr><td>امضا خریدار: ........................</td><td>کاربر باسکول: {{operator_name}}</td></tr></table>
-</div></body></html>""".replace("COMPANYLOGO", company_logo).replace("STANDARDLOGO", standard_logo)
+</div></body></html>""".replace("STANDARDLOGO", standard_logo)
 
     def render_print_template(self, case_data, template):
         standard_logo = standard_logo_data()
