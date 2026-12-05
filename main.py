@@ -1172,8 +1172,10 @@ table td, table th { border-spacing:0 !important; }
         text_tools = QHBoxLayout()
         add_text_button = QPushButton("افزودن متن ثابت")
         remove_text_button = QPushButton("حذف متن ثابت انتخاب‌شده")
+        remove_element_button = QPushButton("حذف جزء انتخاب‌شده")
         text_tools.addWidget(add_text_button)
         text_tools.addWidget(remove_text_button)
+        text_tools.addWidget(remove_element_button)
         text_tools.addStretch(1)
         layout.addLayout(text_tools)
 
@@ -1190,7 +1192,17 @@ html,body{margin:0;height:100%;font-family:Tahoma,Arial,sans-serif;background:#e
 const frame=document.getElementById('stage');let activeText=null;
 function setup(){
  const d=frame.contentDocument;if(!d||!d.body)return;
- const css=d.createElement('style');css.textContent='[data-ms-active="1"]{outline:2px solid #e58b19;background:#fff4d8;cursor:text}';d.head.appendChild(css);
+ const css=d.createElement('style');css.textContent='[data-ms-active="1"]{outline:2px solid #e58b19;background:#fff4d8;cursor:move}[data-ms-element-active="1"]{outline:2px dashed #1677c8!important;cursor:move!important}';d.head.appendChild(css);
+ let activeElement=null,drag=null;
+ function pathOf(el){
+  const parts=[];let n=el;
+  while(n&&n!==d.body&&n!==d.documentElement){
+   let part=n.tagName.toLowerCase();
+   if(n.parentElement){const same=Array.from(n.parentElement.children).filter(x=>x.tagName===n.tagName);if(same.length>1)part+=':nth-of-type('+(same.indexOf(n)+1)+')';}
+   parts.unshift(part);n=n.parentElement;
+  }
+  return '.ticket-v3 > '+parts.join(' > ');
+ }
  const walker=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT,{acceptNode(n){
   const p=n.parentElement;if(!n.nodeValue||!n.nodeValue.trim()||!p)return NodeFilter.FILTER_REJECT;
   if(p.closest('script,style,b,strong,[data-ms-static]'))return NodeFilter.FILTER_REJECT;
@@ -1201,13 +1213,32 @@ function setup(){
  d.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-ms-static="1"]');
   if(t){if(activeText)activeText.removeAttribute('data-ms-active');activeText=t;t.setAttribute('data-ms-active','1');}
+  const block=ev.target.closest('td,th,tr,table,p,div');
+  if(block&&!block.closest('head')&&block!==d.querySelector('.ticket-v3')){
+   if(activeElement)activeElement.removeAttribute('data-ms-element-active');
+   activeElement=block;activeElement.setAttribute('data-ms-element-active','1');
+  }
  },true);
+ d.addEventListener('pointerdown',ev=>{
+  if(!activeElement||!activeElement.contains(ev.target))return;
+  drag={x:ev.clientX,y:ev.clientY,dx:activeElement.__msDx||0,dy:activeElement.__msDy||0};
+  activeElement.setPointerCapture&&activeElement.setPointerCapture(ev.pointerId);
+ });
+ d.addEventListener('pointermove',ev=>{
+  if(!drag||!activeElement)return;
+  const dx=drag.dx+ev.clientX-drag.x,dy=drag.dy+ev.clientY-drag.y;
+  activeElement.__msDx=dx;activeElement.__msDy=dy;
+  activeElement.style.transform='translate('+dx+'px,'+dy+'px)';
+ });
+ d.addEventListener('pointerup',()=>{drag=null;});
  window.__msEdit=function(v){if(!activeText)return 'ابتدا روی یک متن ثابت کلیک کنید.';activeText.textContent=String(v);return 'متن ویرایش شد.';};
  window.__msDelete=function(){if(!activeText)return 'ابتدا روی یک متن ثابت کلیک کنید.';activeText.textContent='';return 'متن حذف شد.';};
  window.__msAdd=function(v){const t=String(v||'').trim();if(!t)return 'متن خالی است.';const host=d.querySelector('.ticket-v3')||d.body;const p=d.createElement('div');p.className='__ms_added_text';const sp=d.createElement('span');sp.setAttribute('data-ms-static','1');sp.setAttribute('data-ms-new','1');sp.setAttribute('data-ms-original','');sp.textContent=t;p.appendChild(sp);host.appendChild(p);if(activeText)activeText.removeAttribute('data-ms-active');activeText=sp;sp.setAttribute('data-ms-active','1');return 'متن اضافه شد.';};
+ window.__msDeleteElement=function(){if(!activeElement)return 'ابتدا یک جزء از برگه را انتخاب کنید.';activeElement.setAttribute('data-ms-deleted','1');activeElement.style.display='none';return 'جزء انتخاب‌شده برای حذف علامت‌گذاری شد.';};
  window.__msCollect=function(){
   const texts=Array.from(d.querySelectorAll('[data-ms-static="1"]')).map(e=>({id:e.getAttribute('data-ms-id'),original:e.getAttribute('data-ms-original')||'',text:e.textContent,isNew:e.getAttribute('data-ms-new')==='1'}));
-  return JSON.stringify({texts});
+  const elements=Array.from(d.querySelectorAll('[data-ms-element-active="1"],[data-ms-deleted="1"]')).map(e=>({selector:pathOf(e),deleted:e.getAttribute('data-ms-deleted')==='1',dx:e.__msDx||0,dy:e.__msDy||0}));
+  return JSON.stringify({texts,elements});
  };
 }
 frame.addEventListener('load',setup);
@@ -1228,6 +1259,24 @@ frame.addEventListener('load',setup);
             if not isinstance(payload, dict) or not isinstance(payload.get("texts"), list):
                 raise ValueError("اطلاعات ویرایشگر دریافت نشد؛ ذخیره انجام نشد.")
             updated_template = template
+            element_rules = []
+            for item in payload.get("elements", []):
+                selector = str(item.get("selector") or "").strip()
+                if not selector.startswith(".ticket-v3 > ") or any(ch in selector for ch in "{};"):
+                    continue
+                if item.get("deleted"):
+                    element_rules.append("{}{{display:none !important;}}".format(selector))
+                else:
+                    try:
+                        dx, dy = float(item.get("dx") or 0), float(item.get("dy") or 0)
+                    except (TypeError, ValueError):
+                        continue
+                    if dx or dy:
+                        element_rules.append("{}{{transform:translate({:.1f}px,{:.1f}px) !important;}}".format(selector, dx, dy))
+            if element_rules:
+                rules = "\\n/* visual editor element positions */\\n" + "\\n".join(element_rules) + "\\n"
+                if re.search(r"</style>", updated_template, re.IGNORECASE):
+                    updated_template = re.sub(r"</style>", lambda m: rules + m.group(0), updated_template, count=1, flags=re.IGNORECASE)
             for item in payload.get("texts", []):
                 original = str(item.get("original") or "")
                 new_text = str(item.get("text") or "")
@@ -1274,6 +1323,9 @@ frame.addEventListener('load',setup);
         add_text_button.clicked.connect(add_fixed_text)
         edit_text_button.clicked.connect(edit_fixed_text)
         remove_text_button.clicked.connect(remove_fixed_text)
+        remove_element_button.clicked.connect(
+            lambda: designer.page().runJavaScript("window.__msDeleteElement()", lambda msg: selected_info.setText(str(msg or "")))
+        )
 
         def refresh_preview():
             def on_preview_html(result):
