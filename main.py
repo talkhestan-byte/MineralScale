@@ -980,25 +980,32 @@ table td, table th { border-spacing:0 !important; }
 </div></body></html>"""
 
     def render_print_template(self, case_data, template):
-        # حذف آرم از قالب‌های پیش‌فرض و قالب‌های قدیمی ذخیره‌شده
-        template = re.sub(r"<td\b[^>]*>\s*(?:<img\b[^>]*>\s*)+</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
-        template = re.sub(r"<img\b[^>]*>", "", template, flags=re.IGNORECASE)
-        template = re.sub(r"<(?:div|td)\b[^>]*(?:standard-logo|standard_logo)[^>]*>.*?</(?:div|td)>", "", template, flags=re.IGNORECASE | re.DOTALL)
-        template = re.sub(r"<td\b[^>]*class=['\"]info-left['\"][^>]*>.*?</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        # پاک‌سازی نشان از قالب‌های قدیمی و ذخیره‌شده؛ شامل تصویر، SVG و پس‌زمینه CSS
+        template = re.sub(r"<(?:svg|picture)\b[^>]*>.*?</(?:svg|picture)>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r"<img\b[^>]*?/?>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r"<(?:div|td|span)\b[^>]*(?:standard[-_]logo|logo-standard|standard_logo)[^>]*>.*?</(?:div|td|span)>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r"\sstyle=(['""])[^'""]*background(?:-image)?\s*:[^'""]*\1", "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r"<td\b[^>]*class=['""][^'""]*info-left[^'""]*['""][^>]*>.*?</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
         border_fix = """
-.ticket-v3 { border:1px solid #222 !important; }
-.ticket-v3 > table { border:0 !important; border-collapse:collapse !important; border-spacing:0 !important; margin:0 !important; }
-.header,.info,.goods,.under-table,.signature { border:0 !important; border-collapse:collapse !important; border-spacing:0 !important; }
-.header td,.info td { border-left:0 !important; border-right:0 !important; border-top:0 !important; border-bottom:1px solid #222 !important; }
-.goods th,.goods td { border:1px solid #222 !important; }
-.goods tr:first-child th { border-top:0 !important; }
-.under-table > tbody > tr > td { border:0 !important; }
-.financial { border:0 !important; border-collapse:collapse !important; border-spacing:0 !important; }
-.financial td { border:1px solid #222 !important; }
-.signature td { border:0 !important; border-top:1px solid #222 !important; }
-.info-left { display:none !important; }
-.info-center { width:68% !important; }
-.info-right { width:32% !important; }
+/* یک قاب بیرونی؛ جدول‌های تو در تو قاب مستقل ندارند */
+.ticket-v3 { border:1px solid #222 !important; padding:0 !important; overflow:hidden; }
+.ticket-v3 > table { display:table !important; width:100% !important; border:0 !important; border-collapse:collapse !important; border-spacing:0 !important; margin:0 !important; outline:0 !important; }
+.ticket-v3 table { border-collapse:collapse !important; border-spacing:0 !important; }
+.ticket-v3 table:not(.goods):not(.financial) { border:0 !important; }
+.ticket-v3 .header,.ticket-v3 .info,.ticket-v3 .goods,.ticket-v3 .under-table,.ticket-v3 .signature { border:0 !important; margin:0 !important; }
+.ticket-v3 .header td,.ticket-v3 .info td { border-left:0 !important; border-right:0 !important; border-top:0 !important; border-bottom:1px solid #222 !important; }
+.ticket-v3 .goods { border-top:0 !important; border-bottom:0 !important; }
+.ticket-v3 .goods th,.ticket-v3 .goods td { border:1px solid #222 !important; }
+.ticket-v3 .goods tr:first-child th { border-top:0 !important; }
+.ticket-v3 .under-table > tbody > tr > td { border:0 !important; }
+.ticket-v3 .financial { border:0 !important; }
+.ticket-v3 .financial td { border:1px solid #222 !important; }
+.ticket-v3 .signature td { border:0 !important; border-top:1px solid #222 !important; }
+.ticket-v3 .info-left { display:none !important; }
+.ticket-v3 .info-center { width:68% !important; }
+.ticket-v3 .info-right { width:32% !important; }
+.ticket-v3 img,.ticket-v3 svg,.ticket-v3 picture { display:none !important; }
+.ticket-v3 [style*="background-image"],.ticket-v3 [style*="background:"] { background-image:none !important; }
 .ticket-v3 > table + table { margin-top:0 !important; }
 """
         template = re.sub(r"</style>", border_fix + "\n</style>", template, count=1, flags=re.IGNORECASE)
