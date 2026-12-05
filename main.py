@@ -1196,7 +1196,7 @@ function setup(){
  let activeElement=null,drag=null;
  function pathOf(el){
   const parts=[];let n=el;
-  while(n&&n!==d.body&&n!==d.documentElement){
+  const root=d.querySelector('.ticket-v3');\n  while(n&&n!==root&&n!==d.body&&n!==d.documentElement){
    let part=n.tagName.toLowerCase();
    if(n.parentElement){const same=Array.from(n.parentElement.children).filter(x=>x.tagName===n.tagName);if(same.length>1)part+=':nth-of-type('+(same.indexOf(n)+1)+')';}
    parts.unshift(part);n=n.parentElement;
@@ -1237,7 +1237,7 @@ function setup(){
  window.__msDeleteElement=function(){if(!activeElement)return 'ابتدا یک جزء از برگه را انتخاب کنید.';activeElement.setAttribute('data-ms-deleted','1');activeElement.style.display='none';return 'جزء انتخاب‌شده برای حذف علامت‌گذاری شد.';};
  window.__msCollect=function(){
   const texts=Array.from(d.querySelectorAll('[data-ms-static="1"]')).map(e=>({id:e.getAttribute('data-ms-id'),original:e.getAttribute('data-ms-original')||'',text:e.textContent,isNew:e.getAttribute('data-ms-new')==='1'}));
-  const elements=Array.from(d.querySelectorAll('[data-ms-element-active="1"],[data-ms-deleted="1"]')).map(e=>({selector:pathOf(e),deleted:e.getAttribute('data-ms-deleted')==='1',dx:e.__msDx||0,dy:e.__msDy||0}));
+  const elements=Array.from(d.querySelectorAll('[data-ms-moved="1"],[data-ms-deleted="1"]')).map(e=>({selector:pathOf(e),deleted:e.getAttribute('data-ms-deleted')==='1',dx:e.__msDx||0,dy:e.__msDy||0}));
   return JSON.stringify({texts,elements});
  };
 }
