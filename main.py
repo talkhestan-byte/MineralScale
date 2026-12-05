@@ -58,6 +58,19 @@ def standard_logo_data():
         return base64.b64encode(logo_file.read()).decode("ascii")
 
 
+def get_validated_text(parent, title, label, pattern, max_length=80, initial=""):
+    dialog = QInputDialog(parent)
+    dialog.setInputMode(QInputDialog.TextInput)
+    dialog.setWindowTitle(title)
+    dialog.setLabelText(label)
+    dialog.setTextValue(initial)
+    field = dialog.findChild(QLineEdit)
+    if field is not None:
+        configure_line_input(field, pattern, max_length)
+    accepted = dialog.exec_() == QDialog.Accepted
+    return dialog.textValue(), accepted
+
+
 class ScaleWorker(QThread):
     weight_changed = pyqtSignal(int)
     status_changed = pyqtSignal(str)
@@ -694,9 +707,10 @@ class MineralScaleWindow(QMainWindow):
         if not accepted:
             return
 
-        custom_name, accepted = QInputDialog.getText(
+        custom_name, accepted = get_validated_text(
             self, "نام اختصاصی مصالح", "نام نمایشی اختصاصی (اختیاری):",
-            text=(current or {}).get("custom_product_name", "")
+            r"[\p{L}\p{M}\p{N} ،,()./_-]{0,80}", 80,
+            (current or {}).get("custom_product_name", "")
         )
         if not accepted:
             return
@@ -1509,12 +1523,28 @@ table { border-collapse:collapse; table-layout:fixed; }
     def add_master_item(self, kind):
         try:
             if kind == "customers":
-                code, ok = QInputDialog.getText(self, "کد مشتری", "کد مشتری (الزامی):")
-                if not ok or not code.strip(): return
-                name, ok = QInputDialog.getText(self, "مشتری جدید", "نام مشتری:")
-                if not ok or not name.strip(): return
-                phone, _ = QInputDialog.getText(self, "اطلاعات مشتری", "شماره تماس:")
-                add_customer(name, phone=phone, code=code.strip())
+                code, ok = get_validated_text(
+                    self, "کد مشتری", "کد مشتری (حداکثر ۱۰ رقم):",
+                    r"[0-9۰-۹]{0,10}", 10
+                )
+                if not ok or not code.strip():
+                    return
+                name, ok = get_validated_text(
+                    self, "مشتری جدید", "نام مشتری:",
+                    r"[\p{L}\p{M} .'-]{0,60}", 60
+                )
+                if not ok or not name.strip():
+                    return
+                phone, ok = get_validated_text(
+                    self, "اطلاعات مشتری", "شماره تماس (۱۱ رقم):",
+                    r"[0-9۰-۹]{0,11}", 11
+                )
+                if not ok:
+                    return
+                if phone and not re.fullmatch(r"[0-9۰-۹]{11}", phone):
+                    QMessageBox.warning(self, "شماره تماس", "شماره تماس باید دقیقاً ۱۱ رقم باشد.")
+                    return
+                add_customer(name.strip(), phone=phone.strip(), code=code.strip())
             elif kind == "vehicles":
                 self.open_vehicle_editor()
                 return
