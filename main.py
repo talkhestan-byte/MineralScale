@@ -975,8 +975,8 @@ table { border-collapse:collapse; table-layout:fixed; }
 <div>استفاده از این سنگدانه برای ساخت بتن مسلح ممنوع نیست</div>
 <div>استفاده از این سنگدانه برای ساخت بتن در معرض سایش ممنوع است</div>
 <div>استفاده از این سنگدانه برای ساخت بتن روار یا با پاشیدن و آب‌شدگی در پی ممنوع نیست</div>
-<div>نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}</div></td></tr></table>
-<div class="moisture">حداکثر درصد رطوبت مصالح: ۰/۵</div>
+<div>نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}</div>
+<div class="moisture">حداکثر درصد رطوبت مصالح: ۰/۵</div></td></tr></table>
 <table class="signature"><tr><td>امضا خریدار: ........................</td><td>کاربر باسکول: {{operator_name}}</td></tr></table>
 </div></body></html>""".replace("STANDARDLOGO", standard_logo)
 
