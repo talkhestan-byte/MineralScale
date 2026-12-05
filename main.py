@@ -176,7 +176,7 @@ class MineralScaleWindow(QMainWindow):
         role_title = "حسابداری" if not self.is_scale_station else "باسکول"
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
         # اندازه پنجره داخلی با پنجره والد هماهنگ است؛ از بزرگ‌شدن و بریده‌شدن محتوا جلوگیری می‌شود.
-        self.setFixedSize(1000, 660)
+        self.setFixedSize(900, 570)
 
         self.current_weight = 0
         self.last_scale_weight_at = None
@@ -244,7 +244,7 @@ class MineralScaleWindow(QMainWindow):
         # اطلاعات اصلی در یک چیدمان فشرده و بدون پنجره انتخاب جداگانه
         top = QGridLayout()
         top.setContentsMargins(2, 2, 2, 2)
-        top.setHorizontalSpacing(2)
+        top.setHorizontalSpacing(0)
         top.setVerticalSpacing(3)
         self.customer_combo = QComboBox()
         self.vehicle_combo = QComboBox()
@@ -303,6 +303,7 @@ class MineralScaleWindow(QMainWindow):
         self.weight_display.setToolTip("عدد لحظه‌ای دریافت‌شده از باسکول")
         self.manual_tare = QSpinBox()
         self.manual_tare.setRange(0, 1000000)
+        self.manual_tare.setSpecialValueText("")
         self.manual_tare.setSuffix("")
         self.manual_tare.setMaximumWidth(110)
         self.manual_tare.setButtonSymbols(QSpinBox.NoButtons)
@@ -310,6 +311,7 @@ class MineralScaleWindow(QMainWindow):
         self.manual_tare.valueChanged.connect(self.update_totals)
         self.gross_weight_input = QSpinBox()
         self.gross_weight_input.setRange(0, 1000000)
+        self.gross_weight_input.setSpecialValueText("")
         self.gross_weight_input.setSuffix("")
         self.gross_weight_input.setMaximumWidth(110)
         self.gross_weight_input.setReadOnly(True)
@@ -335,23 +337,26 @@ class MineralScaleWindow(QMainWindow):
         goods.setVerticalSpacing(3)
         self.unit_price = QDoubleSpinBox()
         self.unit_price.setMaximum(999999999999)
+        self.unit_price.setSpecialValueText("")
         self.unit_price.setDecimals(0)
         self.unit_price.setSuffix("")
         self.unit_price.setReadOnly(True)
         self.unit_price.setButtonSymbols(QDoubleSpinBox.NoButtons)
         self.vat_rate = QDoubleSpinBox()
         self.vat_rate.setRange(0, 100)
+        self.vat_rate.setSpecialValueText("")
         self.vat_rate.setDecimals(2)
         self.vat_rate.setSuffix("")
-        self.vat_rate.setValue(float(get_setting("vat_rate", "0")))
         self.vat_rate.valueChanged.connect(self.update_totals)
         self.discount = QDoubleSpinBox()
         self.discount.setMaximum(999999999999)
+        self.discount.setSpecialValueText("")
         self.discount.setDecimals(0)
         self.discount.setSuffix("")
         self.discount.valueChanged.connect(self.update_totals)
         self.freight = QDoubleSpinBox()
         self.freight.setMaximum(999999999999)
+        self.freight.setSpecialValueText("")
         self.freight.setDecimals(0)
         self.freight.setSuffix("")
         self.freight.valueChanged.connect(self.update_totals)
@@ -412,6 +417,7 @@ class MineralScaleWindow(QMainWindow):
         actions.addStretch(1)
         root.addLayout(actions)
         self.customer_combo.currentIndexChanged.connect(self.product_changed)
+        self.customer_combo.currentIndexChanged.connect(self.update_sale_type_for_customer)
         self.product_combo.currentIndexChanged.connect(self.product_changed)
         self.vehicle_combo.currentIndexChanged.connect(self.vehicle_changed)
 
@@ -1207,7 +1213,17 @@ table { border-collapse:collapse; table-layout:fixed; }
         )
         self.product_changed()
         self.vehicle_changed()
+        self.update_sale_type_for_customer()
         self.update_master_selection_label()
+
+    def update_sale_type_for_customer(self):
+        customer = self.selected_record(self.customer_combo) or {}
+        has_credit = float(customer.get("credit_limit") or 0) > 0
+        self.sale_type.blockSignals(True)
+        self.sale_type.clear()
+        self.sale_type.addItem("اعتباری" if has_credit else "نقدی", "credit" if has_credit else "cash")
+        self.sale_type.setCurrentIndex(0)
+        self.sale_type.blockSignals(False)
 
     def update_master_selection_label(self):
         customer = self.selected_record(self.customer_combo)
@@ -2132,7 +2148,7 @@ def main():
     """)
     parent = QMainWindow()
     parent.setWindowTitle("{} | {}".format(APP_TITLE, "حسابداری" if office_mode else "باسکول"))
-    parent.resize(1120, 760)
+    parent.resize(1280, 820)
     parent.setMinimumSize(900, 600)
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.SubWindowView)
@@ -2140,7 +2156,7 @@ def main():
     child = MineralScaleWindow("office" if office_mode else "scale")
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
-    subwindow.setFixedSize(1020, 690)
+    subwindow.setFixedSize(920, 590)
     child.show()
     subwindow.show()
     parent.show()
