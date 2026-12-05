@@ -47,7 +47,7 @@ def configure_line_input(widget, pattern, max_length=80):
     """Apply a field-specific whitelist and a compact width for ten digits."""
     widget.setValidator(QRegularExpressionValidator(QRegularExpression(pattern), widget))
     widget.setMaxLength(max_length)
-    widget.setFixedWidth(110)
+    widget.setFixedWidth(95)
     return widget
 
 
@@ -297,7 +297,7 @@ class MineralScaleWindow(QMainWindow):
         weigh_box = QGroupBox("توزین باسکول")
         weigh_layout = QGridLayout(weigh_box)
         weigh_layout.setContentsMargins(6, 5, 6, 5)
-        weigh_layout.setHorizontalSpacing(2)
+        weigh_layout.setHorizontalSpacing(0)
         weigh_layout.setVerticalSpacing(3)
         self.weight_display = QLabel("0")
         self.weight_display.setObjectName("weightDisplay")
@@ -337,7 +337,7 @@ class MineralScaleWindow(QMainWindow):
         goods_box = QGroupBox("مصالح و محاسبه مبلغ")
         goods = QGridLayout(goods_box)
         goods.setContentsMargins(6, 5, 6, 5)
-        goods.setHorizontalSpacing(2)
+        goods.setHorizontalSpacing(0)
         goods.setVerticalSpacing(3)
         self.unit_price = QDoubleSpinBox()
         self.unit_price.setMaximum(999999999999)
@@ -945,7 +945,7 @@ table { border-collapse:collapse; table-layout:fixed; }
 <table class="info"><tr>
 <td class="info-left"><img class="standard-logo" src="data:image/png;base64,STANDARDLOGO"><div class="standard-line">شماره پروانه: <b>{{standard_license}}</b></div></td>
 <td class="info-center">ساعت صدور: <b>{{issue_time}}</b>&nbsp;&nbsp; تلفن راننده: <b>{{driver_phone}}</b><br>نام راننده: <b>{{driver_name}}</b>&nbsp;&nbsp; مقصد: <b>{{destination}}</b></td>
-<td class="info-right">تحویل گیرنده: <b>{{customer_name}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></td>
+<td class="info-right">تحویل گیرنده: <b>{{customer_name}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></td>
 </tr></table>
 <table class="goods"><tr>{{PRODUCT_HEADERS}}</tr><tr>{{PRODUCT_VALUES}}</tr></table>
 <table class="under-table"><tr><td class="financial-area"><table class="financial">{{FINANCIAL_ROWS}}</table></td>
