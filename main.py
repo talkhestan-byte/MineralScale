@@ -1170,18 +1170,18 @@ function activateDesigner(){
    });
  }
  d.addEventListener('click',function(ev){
-   const el=ev.target.closest('table,div,img,td,th,p,span');
+   const el=ev.target.closest('table,div,p');
    if(!el||el===d.body)return;
    ev.preventDefault();ev.stopPropagation();select(el);
  },true);
  d.addEventListener('pointerdown',function(ev){
    if(!selected||ev.target.classList.contains('__ms_resize')||!selected.contains(ev.target))return;
    const sx=ev.clientX,sy=ev.clientY;
-   const oldLeft=parseFloat(selected.style.left)||0,oldTop=parseFloat(selected.style.top)||0;
+   const oldLeft=parseFloat(selected.style.marginLeft)||0,oldTop=parseFloat(selected.style.marginTop)||0;
    let moved=false;
    function move(e){
      if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>3)moved=true;
-     if(moved){selected.style.position='relative';selected.style.left=(oldLeft+e.clientX-sx)+'px';selected.style.top=(oldTop+e.clientY-sy)+'px';}
+     if(moved){selected.style.marginLeft=(oldLeft+e.clientX-sx)+'px';selected.style.marginTop=(oldTop+e.clientY-sy)+'px';}
    }
    function up(){d.removeEventListener('pointermove',move);d.removeEventListener('pointerup',up);}
    d.addEventListener('pointermove',move);d.addEventListener('pointerup',up);
@@ -1208,9 +1208,8 @@ frame.addEventListener('load',activateDesigner);
 
         def refresh_preview():
             def on_preview_html(result):
-                if not result or "reference-layout-v4" not in result:
-                    return
-                html = self.render_print_template(preview_data, result)
+                current_template = result if result and "reference-layout-v4" in result else template
+                html = self.render_print_template(preview_data, current_template)
                 preview_document.setHtml(html)
                 preview.updatePreview()
             designer.page().runJavaScript(extract_template_script, on_preview_html)
