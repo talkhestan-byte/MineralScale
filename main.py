@@ -918,7 +918,6 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.critical(self, "خطا در ثبت فاکتور", str(exc))
 
     def default_print_template(self):
-        standard_logo = standard_logo_data()
         return """<!doctype html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><!-- reference-layout-v4 --><style>
 @page { size:A4 portrait; margin:3mm; }
@@ -940,7 +939,6 @@ table td, table th { border-spacing:0 !important; }
 .info-left { width:12%; text-align:center; }
 .info-center { width:56%; text-align:center; }
 .info-right { width:32%; text-align:right; }
-.standard-logo { width:7mm; height:6mm; object-fit:contain; vertical-align:middle; }
 .goods { width:100%; direction:rtl; }
 .goods th,.goods td { border:1px solid #222; text-align:center; padding:.5mm .25mm; }
 .goods th { height:8mm; font-size:7.2pt; font-weight:bold; }
@@ -967,7 +965,6 @@ table td, table th { border-spacing:0 !important; }
 <td class="header-meta">شماره بارنامه: <b>{{case_number}}</b><br>تاریخ: <b>{{date_time}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>تلفن شرکت: <b>{{company_phone}}</b></td>
 </tr></table>
 <table class="info"><tr>
-<td class="info-left"><img class="standard-logo" src="data:image/png;base64,STANDARDLOGO"></td>
 <td class="info-center">ساعت صدور: <b>{{issue_time}}</b>&nbsp;&nbsp; تلفن راننده: <b>{{driver_phone}}</b><br>نام راننده: <b>{{driver_name}}</b>&nbsp;&nbsp; مقصد: <b>{{destination}}</b></td>
 <td class="info-right">تحویل گیرنده: <b>{{customer_name}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></td>
 </tr></table>
@@ -980,15 +977,22 @@ table td, table th { border-spacing:0 !important; }
 <div>نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}</div>
 <div class="moisture">حداکثر درصد رطوبت مصالح: ۰/۵</div></td></tr></table>
 <table class="signature"><tr><td>امضا خریدار: ........................</td><td>کاربر باسکول: {{operator_name}}</td></tr></table>
-</div></body></html>""".replace("STANDARDLOGO", standard_logo)
+</div></body></html>"""
 
     def render_print_template(self, case_data, template):
-        standard_logo = standard_logo_data()
-        template = re.sub(
-            r'(<img class="standard-logo" src=")data:image/png;base64,[^"]*(")',
-            lambda match: match.group(1) + "data:image/png;base64," + standard_logo + match.group(2),
-            template
-        )
+        template = re.sub(r'<img\\b[^>]*class=["\\'][^"\\']*standard-logo[^"\\']*["\\'][^>]*>', '', template, flags=re.IGNORECASE)
+        border_fix = """
+.ticket-v3 { border:1px solid #222 !important; }
+.ticket-v3 > table { border-collapse:collapse !important; border-spacing:0 !important; border:0 !important; margin:0 !important; }
+.header td,.info td { border-left:0 !important; border-right:0 !important; border-top:0 !important; border-bottom:1px solid #222 !important; }
+.goods { border-collapse:collapse !important; border-spacing:0 !important; }
+.goods th,.goods td { border:1px solid #222 !important; }
+.under-table,.financial,.signature { border-collapse:collapse !important; border-spacing:0 !important; }
+.under-table > tbody > tr > td { border:0 !important; }
+.financial td { border:1px solid #222 !important; }
+.signature td { border:0 !important; border-top:1px solid #222 !important; }
+"""
+        template = re.sub(r"</style>", border_fix + "\\n</style>", template, count=1, flags=re.IGNORECASE)
         customer = case_data.get("customer", {}) or {}
         driver = case_data.get("driver", {}) or {}
         vehicle = case_data.get("vehicle", {}) or {}
@@ -1165,78 +1169,39 @@ table td, table th { border-spacing:0 !important; }
         layout.addLayout(text_tools)
 
         editor_shell = r"""<!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8">
-<style>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><style>
 html,body{margin:0;height:100%;font-family:Tahoma,Arial,sans-serif;background:#e8ebef}
 #bar{padding:8px 12px;background:#fff;border-bottom:1px solid #c8cdd3;font-size:12px}
 #stageWrap{height:calc(100% - 39px);overflow:auto;padding:18px;box-sizing:border-box}
 #stage{display:block;width:210mm;height:297mm;margin:0 auto;border:0;background:#fff;box-shadow:0 2px 12px #0003}
 </style></head><body>
-<div id="bar">صفحه A4 — انتخاب: کلیک | جابه‌جایی: کشیدن | تغییر اندازه: دستگیره گوشه پایین چپ</div>
+<div id="bar">ویرایش متن: روی نوشته کلیک کنید و دکمه «ویرایش متن انتخاب‌شده» را بزنید. متن‌های ثابت قابل ویرایش و حذف هستند؛ داده‌های متغیر حفظ می‌شوند.</div>
 <div id="stageWrap"><iframe id="stage"></iframe></div>
 <script>
-const frame=document.getElementById('stage');
-function activateDesigner(){
- const d=frame.contentDocument;
- if(!d||!d.body)return;
- const css=d.createElement('style');css.id='__visual_editor_css';
- css.textContent='[data-ms-selected="1"]{outline:2px solid #1976d2!important;outline-offset:1px!important;position:relative!important} .__ms_resize{position:absolute;left:-7px;bottom:-7px;width:14px;height:14px;background:#1976d2;border:2px solid white;border-radius:3px;z-index:2147483647;cursor:nwse-resize}';
- d.head.appendChild(css);
- let selected=null;
- const deletedTexts=[];window.__msDeletedTexts=deletedTexts;
- const addedTexts=[];window.__msAddedTexts=addedTexts;
- function select(el){
-   if(selected){selected.removeAttribute('data-ms-selected');const h=selected.querySelector(':scope > .__ms_resize');if(h)h.remove();}
-   selected=el;selected.setAttribute('data-ms-selected','1');
-   const handle=d.createElement('span');handle.className='__ms_resize';selected.appendChild(handle);
-   parent.document.getElementById('selectedInfo').textContent='انتخاب‌شده: '+selected.tagName.toLowerCase()+
-     (selected.className&&typeof selected.className==='string'?' .'+selected.className.trim().split(/\s+/).join('.'):'')+
-     ' — برای جابه‌جایی خود عنصر را بکشید؛ برای تغییر اندازه دستگیره آبی را بکشید.';
-   handle.addEventListener('pointerdown',function(ev){
-     ev.preventDefault();ev.stopPropagation();
-     const sx=ev.clientX,sy=ev.clientY,rect=selected.getBoundingClientRect();
-     const sw=rect.width,sh=rect.height;
-     function move(e){selected.style.width=Math.max(24,sw+(e.clientX-sx))+'px';selected.style.height=Math.max(12,sh+(e.clientY-sy))+'px';}
-     function up(){d.removeEventListener('pointermove',move);d.removeEventListener('pointerup',up);}
-     d.addEventListener('pointermove',move);d.addEventListener('pointerup',up);
-   });
- }
- d.addEventListener('click',function(ev){
-   const el=ev.target.closest('table,div,p');
-   if(!el||el===d.body)return;
-   ev.preventDefault();ev.stopPropagation();select(el);
+const frame=document.getElementById('stage');let activeText=null;
+function setup(){
+ const d=frame.contentDocument;if(!d||!d.body)return;
+ const css=d.createElement('style');css.textContent='[data-ms-active="1"]{outline:2px solid #e58b19;background:#fff4d8;cursor:text}';d.head.appendChild(css);
+ const walker=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT,{acceptNode(n){
+  const p=n.parentElement;if(!n.nodeValue||!n.nodeValue.trim()||!p)return NodeFilter.FILTER_REJECT;
+  if(p.closest('script,style,b,strong,[data-ms-static]'))return NodeFilter.FILTER_REJECT;
+  return NodeFilter.FILTER_ACCEPT;
+ }});
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach((n,i)=>{const sp=d.createElement('span');sp.setAttribute('data-ms-static','1');sp.setAttribute('data-ms-id','s'+i);sp.setAttribute('data-ms-original',n.nodeValue);sp.textContent=n.nodeValue;n.parentNode.replaceChild(sp,n);});
+ d.addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-ms-static="1"]');
+  if(t){if(activeText)activeText.removeAttribute('data-ms-active');activeText=t;t.setAttribute('data-ms-active','1');parent.document.getElementById('selectedInfo').textContent='متن انتخاب‌شده: '+t.textContent;}
  },true);
- d.addEventListener('pointerdown',function(ev){
-   if(!selected||ev.target.classList.contains('__ms_resize')||!selected.contains(ev.target))return;
-   const sx=ev.clientX,sy=ev.clientY;
-   const oldLeft=parseFloat(selected.style.marginLeft)||0,oldTop=parseFloat(selected.style.marginTop)||0;
-   let moved=false;
-   function move(e){
-     if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>3)moved=true;
-     if(moved){selected.style.marginLeft=(oldLeft+e.clientX-sx)+'px';selected.style.marginTop=(oldTop+e.clientY-sy)+'px';}
-   }
-   function up(){d.removeEventListener('pointermove',move);d.removeEventListener('pointerup',up);}
-   d.addEventListener('pointermove',move);d.addEventListener('pointerup',up);
- },true);
+ window.__msEdit=function(v){if(!activeText)return 'ابتدا روی یک متن ثابت کلیک کنید.';activeText.textContent=String(v);return 'متن ویرایش شد.';};
+ window.__msDelete=function(){if(!activeText)return 'ابتدا روی یک متن ثابت کلیک کنید.';activeText.textContent='';return 'متن حذف شد.';};
+ window.__msAdd=function(v){const t=String(v||'').trim();if(!t)return 'متن خالی است.';const host=d.querySelector('.ticket-v3')||d.body;const p=d.createElement('div');p.className='__ms_added_text';const sp=d.createElement('span');sp.setAttribute('data-ms-static','1');sp.setAttribute('data-ms-new','1');sp.setAttribute('data-ms-original','');sp.textContent=t;p.appendChild(sp);host.appendChild(p);if(activeText)activeText.removeAttribute('data-ms-active');activeText=sp;sp.setAttribute('data-ms-active','1');return 'متن اضافه شد.';};
+ window.__msCollect=function(){
+  const texts=Array.from(d.querySelectorAll('[data-ms-static="1"]')).map(e=>({id:e.getAttribute('data-ms-id'),original:e.getAttribute('data-ms-original')||'',text:e.textContent,isNew:e.getAttribute('data-ms-new')==='1'}));
+  return JSON.stringify({texts});
+ };
 }
-window.__msAddText=function(value){
- const text=String(value||'').trim();if(!text)return;
- const target=d.querySelector('.ticket-v3')||d.body;
- const el=d.createElement('div');el.className='__ms_custom_text';
- el.textContent=text;el.style.cssText='position:relative;margin:2mm 0;padding:1mm;font-size:8pt;min-height:5mm;';
- target.appendChild(el);addedTexts.push(text);select(el);
-};
-window.__msRemoveText=function(){
- if(!selected)return 'ابتدا متن موردنظر را انتخاب کنید.';
- const text=(selected.innerText||selected.textContent||'').trim();
- if(!text)return 'عنصر انتخاب‌شده متن ندارد.';
- if(selected.tagName==='TABLE'||selected.querySelector('table,div,p,img,td,th,tr'))return 'فقط متن مستقل قابل حذف است؛ این بخش ساختاری حذف نشد.';
- if(/\\{\\{|\\}\\}/.test(text))return 'متن دارای داده متغیر است و حذف آن مجاز نیست.';
- deletedTexts.push(text);selected.remove();selected=null;
- parent.document.getElementById('selectedInfo').textContent='متن ثابت برای حذف از قالب علامت‌گذاری شد.';
- return 'متن ثابت انتخاب‌شده حذف شد.';
-};
-frame.addEventListener('load',activateDesigner);
+frame.addEventListener('load',setup);
 </script></body></html>"""
         designer.setHtml(editor_shell)
         designer.loadFinished.connect(
@@ -1245,85 +1210,52 @@ frame.addEventListener('load',activateDesigner);
             ) if ok else None
         )
 
-        extract_template_script = r"""(function(){
- const f=document.getElementById('stage'),d=f&&f.contentDocument;
- if(!d||!d.documentElement)return JSON.stringify({items:[],deleted:[]});
- const items=Array.from(d.querySelectorAll('table,div,p')).filter(el=>
-   el.className&&typeof el.className==='string'&&
-   (el.style.width||el.style.height||el.style.marginLeft||el.style.marginTop)
- ).map(el=>({tag:el.tagName.toLowerCase(),class:el.className,style:{
-   width:el.style.width,height:el.style.height,
-   marginLeft:el.style.marginLeft,marginTop:el.style.marginTop
- }}));
- return JSON.stringify({items:items,deleted:(window.__msDeletedTexts||[]),added:(window.__msAddedTexts||[])});
-})()"""
+        extract_template_script = "window.__msCollect()"
+
         def apply_visual_changes(result):
             payload = json.loads(result or "{}")
-            if isinstance(payload, list):
-                changes, deleted_texts, added_texts = payload, [], []
-            else:
-                changes = payload.get("items") or []
-                deleted_texts = payload.get("deleted") or []
-                added_texts = payload.get("added") or []
             updated_template = template
-            for item in changes:
-                tag = str(item.get("tag") or "")
-                class_name = str(item.get("class") or "")
-                style = item.get("style") or {}
-                if tag not in ("table", "div", "p") or not class_name:
+            for item in payload.get("texts", []):
+                original = str(item.get("original") or "")
+                new_text = str(item.get("text") or "")
+                if item.get("isNew"):
                     continue
-                declarations = []
-                for key, css_name in (("width", "width"), ("height", "height"),
-                                      ("marginLeft", "margin-left"), ("marginTop", "margin-top")):
-                    value = str(style.get(key) or "").strip()
-                    if value and re.match(r"^[0-9.]+px$", value):
-                        declarations.append(css_name + ": " + value)
-                if not declarations:
-                    continue
-                css_text = "; ".join(declarations) + ";"
-                pattern = re.compile(
-                    r"<" + re.escape(tag) +
-                    r"(?P<attrs>[^>]*?\bclass\s*=\s*[\"']" + re.escape(class_name) + r"[\"'][^>]*)>",
-                    re.IGNORECASE
-                )
-                def add_inline_style(match):
-                    attrs = match.group("attrs")
-                    if re.search(r"\bstyle\s*=", attrs, re.IGNORECASE):
-                        attrs = re.sub(
-                            r"\bstyle\s*=\s*([\"']).*?\1",
-                            lambda found: 'style="' + css_text + '"',
-                            attrs, count=1, flags=re.IGNORECASE
-                        )
-                    else:
-                        attrs += ' style="' + css_text + '"'
-                    return "<" + tag + attrs + ">"
-                updated_template, count = pattern.subn(add_inline_style, updated_template, count=1)
-            for fixed_text in deleted_texts:
-                fixed_text = str(fixed_text or "").strip()
-                if fixed_text:
-                    updated_template = updated_template.replace(html_lib.escape(fixed_text), "")
-                    updated_template = updated_template.replace(fixed_text, "")
-            if added_texts:
-                additions = "".join('<div class="__ms_custom_text">{}</div>'.format(html_lib.escape(str(value))) for value in added_texts if str(value).strip())
-                updated_template = re.sub(r'(</div>\\s*</div>\\s*</body>)', lambda m: additions + m.group(1), updated_template, count=1, flags=re.IGNORECASE)
+                if original:
+                    old = html_lib.escape(original)
+                    new = html_lib.escape(new_text)
+                    if old in updated_template:
+                        updated_template = updated_template.replace(old, new, 1)
+                    elif original in updated_template:
+                        updated_template = updated_template.replace(original, new, 1)
+            additions = [str(x.get("text") or "") for x in payload.get("texts", []) if x.get("isNew") and str(x.get("text") or "").strip()]
+            if additions:
+                html_additions = "".join('<div class="__ms_added_text">{}</div>'.format(html_lib.escape(t)) for t in additions)
+                updated_template = updated_template.replace("</div></body></html>", html_additions + "</div></body></html>", 1)
             return updated_template
 
+        edit_text_button = QPushButton("ویرایش متن انتخاب‌شده")
+        text_tools.insertWidget(1, edit_text_button)
+
         def add_fixed_text():
-            value, accepted = QInputDialog.getText(dialog, "افزودن متن ثابت", "متن موردنظر:")
+            value, accepted = QInputDialog.getText(dialog, "افزودن متن ثابت", "متن جدید:")
             if accepted and value.strip():
-                designer.page().runJavaScript(
-                    "window.__msAddText(" +
-                    json.dumps(value, ensure_ascii=False) + ")"
-                )
+                designer.page().runJavaScript("window.__msAdd(" + json.dumps(value, ensure_ascii=False) + ")", lambda msg: selected_info.setText(str(msg or "")))
+
+        def edit_fixed_text():
+            def current_text(value):
+                if value is None:
+                    selected_info.setText("ابتدا روی متن ثابت کلیک کنید.")
+                    return
+                new_value, accepted = QInputDialog.getText(dialog, "ویرایش متن ثابت", "متن:", QLineEdit.Normal, str(value))
+                if accepted:
+                    designer.page().runJavaScript("window.__msEdit(" + json.dumps(new_value, ensure_ascii=False) + ")", lambda msg: selected_info.setText(str(msg or "")))
+            designer.page().runJavaScript("(function(){const f=document.getElementById('stage');const e=f&&f.contentDocument.querySelector('[data-ms-active=\\\"1\\\"]');return e?e.textContent:null;})()", current_text)
 
         def remove_fixed_text():
-            def on_removed(message):
-                selected_info.setText(str(message or ""))
-            designer.page().runJavaScript(
-                "window.__msRemoveText()", on_removed
-            )
+            designer.page().runJavaScript("window.__msDelete()", lambda msg: selected_info.setText(str(msg or "")))
 
         add_text_button.clicked.connect(add_fixed_text)
+        edit_text_button.clicked.connect(edit_fixed_text)
         remove_text_button.clicked.connect(remove_fixed_text)
 
         def refresh_preview():
