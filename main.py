@@ -1230,7 +1230,7 @@ window.__msRemoveText=function(){
  if(!selected)return 'ابتدا متن موردنظر را انتخاب کنید.';
  const text=(selected.innerText||selected.textContent||'').trim();
  if(!text)return 'عنصر انتخاب‌شده متن ندارد.';
- if(selected.querySelector('table,div,p,img'))return 'فقط متن مستقل قابل حذف است؛ این بخش ساختاری حذف نشد.';
+ if(selected.tagName==='TABLE'||selected.querySelector('table,div,p,img,td,th,tr'))return 'فقط متن مستقل قابل حذف است؛ این بخش ساختاری حذف نشد.';
  if(/\\{\\{|\\}\\}/.test(text))return 'متن دارای داده متغیر است و حذف آن مجاز نیست.';
  deletedTexts.push(text);selected.remove();selected=null;
  parent.document.getElementById('selectedInfo').textContent='متن ثابت برای حذف از قالب علامت‌گذاری شد.';
