@@ -53,7 +53,7 @@ def configure_line_input(widget, pattern, max_length=80):
     """Apply a field-specific whitelist and a compact width for ten digits."""
     widget.setValidator(QRegularExpressionValidator(QRegularExpression(pattern), widget))
     widget.setMaxLength(max_length)
-    widget.setFixedWidth(95)
+    widget.setFixedWidth(80)
     return widget
 
 
@@ -186,7 +186,7 @@ class MineralScaleWindow(QMainWindow):
         role_title = "حسابداری" if not self.is_scale_station else "باسکول"
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
         # اندازه پنجره داخلی با پنجره والد هماهنگ است؛ از بزرگ‌شدن و بریده‌شدن محتوا جلوگیری می‌شود.
-        self.setFixedSize(900, 570)
+        self.setFixedSize(860, 540)
 
         self.current_weight = 0
         self.last_scale_weight_at = None
@@ -245,19 +245,17 @@ class MineralScaleWindow(QMainWindow):
 
     def build_invoice_tab(self):
         root = QVBoxLayout(self.invoice_tab)
-        root.setContentsMargins(6, 6, 6, 6)
-        root.setSpacing(4)
+        root.setContentsMargins(7, 7, 7, 7)
+        root.setSpacing(1)
         heading = QLabel("صدور فاکتور فروش مصالح")
         heading.setObjectName("pageTitle")
         root.addWidget(heading)
 
         # اطلاعات اصلی در یک چیدمان فشرده و بدون پنجره انتخاب جداگانه
         top = QGridLayout()
-        top.setContentsMargins(2, 2, 2, 2)
-        top.setHorizontalSpacing(2)
-        top.setVerticalSpacing(2)
-        # فضای آزاد فقط در انتهای ردیف‌ها قرار بگیرد تا لیبل و ورودی از هم دور نشوند.
-        top.setColumnStretch(4, 1)
+        top.setContentsMargins(0, 0, 0, 0)
+        top.setHorizontalSpacing(0)
+        top.setVerticalSpacing(0)
         self.customer_combo = QComboBox()
         self.vehicle_combo = QComboBox()
         self.product_combo = QComboBox()
@@ -284,8 +282,8 @@ class MineralScaleWindow(QMainWindow):
 
         top.addWidget(QLabel("کد مشتری:"), 0, 0)
         top.addWidget(self.customer_code_input, 0, 1)
-        top.addWidget(QLabel("خودرو:"), 0, 2)
-        top.addWidget(self.vehicle_combo, 0, 3)
+        self.vehicle_combo.setPlaceholderText("انتخاب")
+        top.addWidget(self.vehicle_combo, 0, 2, 1, 2)
         top.addWidget(QLabel("راننده:"), 1, 0)
         top.addWidget(self.driver_name_input, 1, 1)
         top.addWidget(QLabel("تلفن:"), 1, 2)
@@ -296,6 +294,7 @@ class MineralScaleWindow(QMainWindow):
         top.addWidget(self.invoice_type, 2, 3)
         top.addWidget(self.master_selection_label, 3, 0, 1, 4)
         self.region = configure_line_input(QLineEdit(), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,80}", 80)
+        self.region.setObjectName("destinationInput")
         self.region.setPlaceholderText("مقصد حمل")
         top.addWidget(QLabel("مقصد:"), 4, 0)
         self.region.setMinimumWidth(95)
@@ -307,14 +306,14 @@ class MineralScaleWindow(QMainWindow):
 
         weigh_box = QGroupBox("توزین باسکول")
         weigh_layout = QGridLayout(weigh_box)
-        weigh_layout.setContentsMargins(6, 5, 6, 5)
+        weigh_layout.setContentsMargins(3, 2, 3, 2)
         weigh_layout.setHorizontalSpacing(0)
-        weigh_layout.setVerticalSpacing(3)
+        weigh_layout.setVerticalSpacing(0)
         self.weight_display = QLabel("0")
         self.weight_display.setObjectName("weightDisplay")
         self.weight_display.setAlignment(Qt.AlignCenter)
-        self.weight_display.setMinimumSize(150, 64)
-        self.weight_display.setMaximumSize(190, 78)
+        self.weight_display.setMinimumSize(105, 40)
+        self.weight_display.setMaximumSize(135, 50)
         self.weight_display.setToolTip("عدد لحظه‌ای دریافت‌شده از باسکول")
         self.manual_tare = QSpinBox()
         self.manual_tare.setRange(0, 1000000)
@@ -347,9 +346,9 @@ class MineralScaleWindow(QMainWindow):
 
         goods_box = QGroupBox("مصالح و محاسبه مبلغ")
         goods = QGridLayout(goods_box)
-        goods.setContentsMargins(6, 5, 6, 5)
+        goods.setContentsMargins(3, 2, 3, 2)
         goods.setHorizontalSpacing(0)
-        goods.setVerticalSpacing(3)
+        goods.setVerticalSpacing(0)
         self.unit_price = QDoubleSpinBox()
         self.unit_price.setMaximum(999999999999)
         self.unit_price.setSpecialValueText("")
@@ -411,6 +410,8 @@ class MineralScaleWindow(QMainWindow):
         root.addWidget(goods_box)
 
         actions = QHBoxLayout()
+        actions.setContentsMargins(1, 5, 1, 1)
+        actions.setSpacing(3)
         self.save_button = QPushButton("ثبت و ذخیره فاکتور")
         self.save_button.setObjectName("primaryButton")
         self.save_button.clicked.connect(self.save_invoice)
@@ -427,7 +428,8 @@ class MineralScaleWindow(QMainWindow):
         self.next_invoice_button.clicked.connect(lambda: self.navigate_invoice(1))
         for button in (self.save_button, self.print_button, self.print_template_button,
                        self.refresh_button, self.previous_invoice_button, self.next_invoice_button):
-            button.setMaximumHeight(28)
+            button.setMaximumHeight(30)
+            button.setMinimumHeight(26)
             actions.addWidget(button)
         actions.addStretch(1)
         root.addLayout(actions)
@@ -2293,7 +2295,9 @@ def main():
         QTabBar::tab:selected { background: #ffffff; color: #1769aa; font-weight: bold; }
         QGroupBox { border: 1px solid #d5dce5; border-radius: 6px; margin-top: 8px; padding: 7px; font-weight: bold; background: white; }
         QGroupBox::title { subcontrol-origin: margin; right: 12px; padding: 0 6px; }
-        QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; border: 1px solid #cbd4df; border-radius: 3px; padding: 1px 3px; min-height: 11px; max-height: 21px; max-width: 110px; font-size: 9pt; }
+        QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; border: 1px solid #cbd4df; border-radius: 2px; padding: 0px 2px; min-height: 15px; max-height: 19px; font-size: 8pt; }
+        QLabel { padding: 0px; margin: 0px; font-size: 8pt; }
+        QLineEdit#destinationInput { max-width: none; }
         QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { width: 0px; }
         QPushButton { background: #e5ebf2; border: 1px solid #cbd4df; border-radius: 4px; padding: 3px 6px; min-height: 16px; }
         QPushButton:hover { background: #d7e5f4; }
@@ -2306,8 +2310,8 @@ def main():
     """)
     parent = QMainWindow()
     parent.setWindowTitle("{} | {}".format(APP_TITLE, "حسابداری" if office_mode else "باسکول"))
-    parent.resize(1120, 740)
-    parent.setMinimumSize(980, 650)
+    parent.resize(1000, 680)
+    parent.setMinimumSize(900, 620)
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.SubWindowView)
     parent.setCentralWidget(mdi)
@@ -2315,8 +2319,8 @@ def main():
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
-    subwindow.setStyleSheet("QMdiSubWindow { border: 1px solid #9aa8b8; }")
-    subwindow.setFixedSize(920, 590)
+    subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #718096; background: #ffffff; }")
+    subwindow.setFixedSize(880, 560)
     child.show()
     subwindow.show()
     parent.show()
