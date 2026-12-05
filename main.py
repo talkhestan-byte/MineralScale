@@ -1221,7 +1221,7 @@ frame.addEventListener('load',setup);
                 if item.get("isNew"):
                     continue
                 if original:
-                    old = html_lib.escape(original).replace("\\xa0", "&nbsp;")
+                    old = html_lib.escape(original).replace("\xa0", "&nbsp;")
                     new = html_lib.escape(new_text)
                     if old in updated_template:
                         updated_template = updated_template.replace(old, new, 1)
