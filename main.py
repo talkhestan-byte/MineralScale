@@ -980,22 +980,26 @@ table td, table th { border-spacing:0 !important; }
 </div></body></html>"""
 
     def render_print_template(self, case_data, template):
-        template = re.sub(r"<img\b[^>]*class=['\"][^'\"]*standard-logo[^'\"]*['\"][^>]*>", '', template, flags=re.IGNORECASE)
-        template = re.sub(r"<td\b[^>]*class=['\"]info-left['\"][^>]*>.*?</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        # حذف آرم از قالب‌های پیش‌فرض و قالب‌های قدیمی ذخیره‌شده
+        template = re.sub(r"<td\\b[^>]*>\\s*(?:<img\\b[^>]*>\\s*)+</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r"<img\\b[^>]*>", "", template, flags=re.IGNORECASE)
+        template = re.sub(r"<(?:div|td)\\b[^>]*(?:standard-logo|standard_logo)[^>]*>.*?</(?:div|td)>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r"<td\\b[^>]*class=['\\"]info-left['\\"][^>]*>.*?</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
         border_fix = """
 .ticket-v3 { border:1px solid #222 !important; }
+.ticket-v3 > table { border:0 !important; border-collapse:collapse !important; border-spacing:0 !important; margin:0 !important; }
+.header,.info,.goods,.under-table,.signature { border:0 !important; border-collapse:collapse !important; border-spacing:0 !important; }
+.header td,.info td { border-left:0 !important; border-right:0 !important; border-top:0 !important; border-bottom:1px solid #222 !important; }
+.goods th,.goods td { border:1px solid #222 !important; }
+.goods tr:first-child th { border-top:0 !important; }
+.under-table > tbody > tr > td { border:0 !important; }
+.financial { border:0 !important; border-collapse:collapse !important; border-spacing:0 !important; }
+.financial td { border:1px solid #222 !important; }
+.signature td { border:0 !important; border-top:1px solid #222 !important; }
 .info-left { display:none !important; }
 .info-center { width:68% !important; }
 .info-right { width:32% !important; }
-.ticket-v3 > table { border-collapse:collapse !important; border-spacing:0 !important; border:0 !important; margin:0 !important; }
-.header td,.info td { border-left:0 !important; border-right:0 !important; border-top:0 !important; border-bottom:1px solid #222 !important; }
-.goods { border-collapse:collapse !important; border-spacing:0 !important; }
-.goods th,.goods td { border:1px solid #222 !important; }
-.goods tr:first-child th { border-top:0 !important; }
-.under-table,.financial,.signature { border-collapse:collapse !important; border-spacing:0 !important; }
-.under-table > tbody > tr > td { border:0 !important; }
-.financial td { border:1px solid #222 !important; }
-.signature td { border:0 !important; border-top:1px solid #222 !important; }
+.ticket-v3 > table + table { margin-top:0 !important; }
 """
         template = re.sub(r"</style>", border_fix + "\n</style>", template, count=1, flags=re.IGNORECASE)
         customer = case_data.get("customer", {}) or {}
@@ -1258,7 +1262,7 @@ frame.addEventListener('load',setup);
                 new_value, accepted = QInputDialog.getText(dialog, "ویرایش متن ثابت", "متن:", QLineEdit.Normal, str(value))
                 if accepted:
                     designer.page().runJavaScript("window.__msEdit(" + json.dumps(new_value, ensure_ascii=False) + ")", lambda msg: selected_info.setText(str(msg or "")))
-            designer.page().runJavaScript("(function(){const f=document.getElementById('stage');const e=f&&f.contentDocument.querySelector('[data-ms-active=\\\"1\\\"]');return e?e.textContent:null;})()", current_text)
+            designer.page().runJavaScript("(function(){const f=document.getElementById('stage');const d=f&&f.contentDocument;if(!d)return null;const e=Array.from(d.querySelectorAll('[data-ms-static]')).find(x=>x.getAttribute('data-ms-active')==='1');return e?e.textContent:null;})()", current_text)
 
         def remove_fixed_text():
             designer.page().runJavaScript("window.__msDelete()", lambda msg: selected_info.setText(str(msg or "")))
