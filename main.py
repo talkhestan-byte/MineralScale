@@ -926,7 +926,9 @@ class MineralScaleWindow(QMainWindow):
 html,body { margin:0; padding:0; direction:rtl; font-family:Tahoma,Arial,sans-serif; color:#111; }
 body { font-size:7.1pt; }
 .ticket-v3 { width:100%; height:94mm; padding:.6mm .8mm; margin:0 0 1.1mm; border:1px solid #222; overflow:hidden; page-break-inside:avoid; }
-table { border-collapse:collapse; table-layout:fixed; }
+/* تمام جدول‌ها و مستطیل‌های مجاور فقط یک خط مشترک داشته باشند */
+table { border-collapse:collapse !important; border-spacing:0 !important; table-layout:fixed; }
+table td, table th { border-spacing:0 !important; }
 .header { width:100%; height:22mm; direction:ltr; }
 .header td { vertical-align:middle; border-bottom:1px solid #222; }
 .header-title { width:62%; text-align:center; direction:rtl; }
