@@ -51,8 +51,12 @@ def configure_line_input(widget, pattern, max_length=80):
     return widget
 
 
+def company_logo_data():
+    return "iVBORw0KGgoAAAANSUhEUgAAAJsAAAB1AQAAAABxVK7TAAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAABuUlEQVR42t2WPZLTQBCFvx4P6wmoWp0AJiT0AahCR/FRhhNwJWWkHEFUEWyozeytkZpAlvUzza4pR9Dhq/6b1/1aEqWwnw7DrmBvgTkZoLc8lyZ/X/3/AlWiTBYAdMvIF21LcKdtmbM3C0ULfLqMRoYrdA4ZD6xK7RlwIOvoVhHFDevq/liCiFU94TZ1gBpU0bV1VniwQG/0ibM8zZZIFlgbfdrTjP/6Ksod4ajKcmrfVdfaBzjLKznfJjne+8y9JZnbw19KsEKNpW15LAt94FTmlPRi7HzHUXR7GHsfF2D2m03+1T6H3tPLcyDhRjr7T2Qgj+Kaqw8MPJEyhz+Ja9oFBVqAh8IzTdXns998JK2pS5CQ2hJXHMWVTB01r4yjeXNwtTnN9ta5x2652JPnyfCs8vI9xxEM83fs0q0DBoDKzW048OM03zVMPTtwC0rSps/AVaYOhAZIh9nFAakFqL07fCb4UZva7LXbf1usqAdi5vG0JaTqTZbqEgz8KMGHLU8OEM5GzmZU9PKGqHasxDDq6P2S1CncXRZ7BUqizKktuyInlfXMrgC/isTij0UAdvmGP5Z0x1H9DfSX37CTbWFMAAAAAElFTkSuQmCC"
+
+
 def standard_logo_data():
-    logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Logo-Standard-Iran-New.png")
+    logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "نشان سیاه سازمان ملی استاندارد.png")
     with open(logo_path, "rb") as logo_file:
         import base64
         return base64.b64encode(logo_file.read()).decode("ascii")
@@ -887,89 +891,84 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.critical(self, "خطا در ثبت فاکتور", str(exc))
 
     def default_print_template(self):
-        logo_data = standard_logo_data()
+        company_logo = company_logo_data()
+        standard_logo = standard_logo_data()
         return """<!doctype html>
-<html lang="fa" dir="rtl">
-<head><meta charset="utf-8"><style>
-@page { size:A4 portrait; margin:4mm; }
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><style>
+@page { size:A4 portrait; margin:3mm; }
 * { box-sizing:border-box; }
 html,body { margin:0; padding:0; direction:rtl; font-family:Tahoma,Arial,sans-serif; color:#111; }
 body { font-size:7.1pt; }
-.ticket-v3 { width:100%; height:94mm; padding:1mm 1.2mm; margin:0 0 1.2mm; border:1px solid #222; overflow:hidden; page-break-inside:avoid; }
+.ticket-v3 { width:100%; height:94mm; padding:.6mm .8mm; margin:0 0 1.1mm; border:1px solid #222; overflow:hidden; page-break-inside:avoid; }
 table { border-collapse:collapse; table-layout:fixed; }
 .header { width:100%; height:22mm; direction:ltr; }
 .header td { vertical-align:middle; border-bottom:1px solid #222; }
-.header-logo { width:22%; text-align:left; direction:rtl; padding-left:1mm; }
-.company-logo { width:10mm; height:8mm; object-fit:contain; display:block; }
-.header-title { width:49%; text-align:center; direction:rtl; }
+.header-logo { width:15%; text-align:center; direction:rtl; padding:.5mm; }
+.company-logo { width:20mm; height:16mm; object-fit:contain; display:block; margin:auto; }
+.header-title { width:51%; text-align:center; direction:rtl; }
 .company-name { font-size:12pt; font-weight:bold; line-height:1.55; }
 .document-title { font-size:10pt; font-weight:bold; }
 .license-line { font-size:7pt; line-height:1.5; margin-top:.7mm; }
-.header-meta { width:29%; text-align:right; direction:rtl; font-size:7.1pt; line-height:1.8; padding-right:1mm; }
+.header-meta { width:34%; text-align:right; direction:rtl; font-size:7.1pt; line-height:1.8; padding-right:1mm; }
 .info { width:100%; height:12mm; direction:ltr; }
-.info td { border-bottom:1px solid #222; padding:.5mm .8mm; font-size:7pt; line-height:1.7; vertical-align:middle; direction:rtl; }
-.info-left { width:27%; text-align:center; }
-.info-center { width:43%; text-align:center; }
-.info-right { width:30%; text-align:right; }
-.goods { width:100%; margin-top:0; direction:rtl; }
-.goods th,.goods td { border:1px solid #222; text-align:center; padding:.6mm .3mm; }
+.info td { border-bottom:1px solid #222; padding:.35mm .6mm; font-size:7pt; line-height:1.55; vertical-align:middle; direction:rtl; }
+.info-left { width:15%; text-align:center; }
+.info-center { width:53%; text-align:center; }
+.info-right { width:32%; text-align:right; }
+.standard-logo { width:2.8mm; height:2.2mm; object-fit:contain; vertical-align:middle; margin-left:1mm; }
+.standard-line { direction:rtl; margin-top:.3mm; white-space:nowrap; font-size:6.2pt; }
+.goods { width:100%; direction:rtl; }
+.goods th,.goods td { border:1px solid #222; text-align:center; padding:.5mm .25mm; }
 .goods th { height:8mm; font-size:7.2pt; font-weight:bold; }
 .goods td { height:9mm; font-size:7.2pt; }
 .goods .item { width:32%; }
 .goods .gross,.goods .tare,.goods .net { width:14%; }
-.goods .unit { width:12%; }
-.goods .amount { width:14%; }
-.under-table { width:100%; height:36mm; margin-top:0; direction:ltr; }
+.goods .unit,.goods .amount { width:13%; }
+.under-table { width:100%; height:36mm; direction:ltr; }
 .under-table td { vertical-align:top; }
 .financial-area { width:28%; direction:rtl; }
 .financial { width:100%; direction:rtl; }
-.financial td { border:1px solid #222; height:7mm; padding:.4mm .7mm; font-size:7.1pt; vertical-align:middle; }
+.financial td { border:1px solid #222; height:7mm; padding:.35mm .55mm; font-size:7.1pt; vertical-align:middle; }
 .financial .label { width:55%; text-align:right; }
 .financial .value { width:45%; text-align:center; }
-.notes-area { width:72%; direction:rtl; text-align:right; padding:1mm 1.5mm 0 1mm; font-size:7.1pt; line-height:1.8; }
+.notes-area { width:72%; direction:rtl; text-align:right; padding:.7mm 1.2mm 0 .8mm; font-size:7.1pt; line-height:1.8; }
 .notes-area div { white-space:nowrap; }
 .signature { width:100%; height:7mm; direction:ltr; }
 .signature td { border-top:1px solid #222; text-align:center; vertical-align:middle; font-size:7pt; direction:rtl; }
-.standard-line { direction:rtl; margin-top:.4mm; white-space:nowrap; }
-.standard-mark { display:inline-block; border:1px solid #333; padding:.2mm .8mm; font-size:6pt; font-weight:bold; margin-left:1mm; }
-.standard-number { font-weight:bold; letter-spacing:.3px; }
 </style></head><body>
 <div class="ticket-v3">
 <table class="header"><tr>
-<td class="header-logo"><img class="company-logo" src="data:image/png;base64,LOGODATA"></td>
+<td class="header-logo"><img class="company-logo" src="data:image/png;base64,COMPANYLOGO"></td>
 <td class="header-title"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="document-title">برگ توزین</div><div class="license-line">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی ۱۰۰۰۱۵۱۷</div></td>
 <td class="header-meta">شماره بارنامه: <b>{{case_number}}</b><br>تاریخ: <b>{{date_time}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>تلفن شرکت: <b>{{company_phone}}</b></td>
 </tr></table>
 <table class="info"><tr>
-<td class="info-left"><div>سازمان استاندارد ایران</div><div class="standard-line"><span class="standard-mark">نشان استاندارد ایران</span><span>شماره پروانه: <b class="standard-number">{{standard_license}}</b></span></div></td>
-<td class="info-center">ساعت صدور: <b>{{issue_time}}</b><br>نام راننده: <b>{{driver_name}}</b>&nbsp;&nbsp; تلفن راننده: <b>{{driver_phone}}</b><br>مقصد: <b>{{destination}}</b></td>
-<td class="info-right">تحویل گیرنده: <b>{{customer_name}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></td>
+<td class="info-left"><img class="standard-logo" src="data:image/png;base64,STANDARDLOGO"><div class="standard-line">شماره پروانه: <b>{{standard_license}}</b></div></td>
+<td class="info-center">ساعت صدور: <b>{{issue_time}}</b>&nbsp;&nbsp; تلفن راننده: <b>{{driver_phone}}</b><br>نام راننده: <b>{{driver_name}}</b>&nbsp;&nbsp; مقصد: <b>{{destination}}</b></td>
+<td class="info-right">تحویل گیرنده: <b>{{customer_name}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></td>
 </tr></table>
 <table class="goods"><tr>{{PRODUCT_HEADERS}}</tr><tr>{{PRODUCT_VALUES}}</tr></table>
-<table class="under-table"><tr>
-<td class="financial-area"><table class="financial">{{FINANCIAL_ROWS}}</table></td>
-<td class="notes-area">
-<div>مدول نرمی سیلیکا: ۲/۹۵</div>
-<div>درصد فضای خالی غیر متراکم: ۲۵</div>
+<table class="under-table"><tr><td class="financial-area"><table class="financial">{{FINANCIAL_ROWS}}</table></td>
+<td class="notes-area"><div>مدول نرمی سیلیکا: ۲/۹۵</div><div>درصد فضای خالی غیر متراکم: ۲۵</div>
 <div>استفاده از این سنگدانه برای ساخت بتن مسلح ممنوع نیست</div>
 <div>استفاده از این سنگدانه برای ساخت بتن در معرض سایش ممنوع است</div>
 <div>استفاده از این سنگدانه برای ساخت بتن روار یا با پاشیدن و آب‌شدگی در پی ممنوع نیست</div>
-<div>نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}&nbsp;&nbsp; حداکثر درصد رطوبت: ۰/۵</div>
-</td></tr></table>
+<div>نشانی: کیلومتر ۵۰ جاده همدان زرین&nbsp;&nbsp; کاربر: {{operator_name}}&nbsp;&nbsp; حداکثر درصد رطوبت: ۰/۵</div></td></tr></table>
 <table class="signature"><tr><td>امضا خریدار: ........................</td><td>کاربر باسکول: {{operator_name}}</td></tr></table>
-</div></body></html>""".replace("LOGODATA", logo_data)
+</div></body></html>""".replace("COMPANYLOGO", company_logo).replace("STANDARDLOGO", standard_logo)
 
     def render_print_template(self, case_data, template):
-        # Replace legacy embedded logos too, including templates already saved in local settings.
-        logo_data = standard_logo_data()
+        company_logo = company_logo_data()
+        standard_logo = standard_logo_data()
         template = re.sub(
             r'(<img class="company-logo" src=")data:image/png;base64,[^"]*(")',
-            lambda match: match.group(1) + "data:image/png;base64," + logo_data + match.group(2),
+            lambda match: match.group(1) + "data:image/png;base64," + company_logo + match.group(2),
             template
         )
-        template = template.replace(
-            ".company-logo { width:14mm; height:11mm;",
-            ".company-logo { width:10mm; height:8mm;"
+        template = re.sub(
+            r'(<img class="standard-logo" src=")data:image/png;base64,[^"]*(")',
+            lambda match: match.group(1) + "data:image/png;base64," + standard_logo + match.group(2),
+            template
         )
         customer = case_data.get("customer", {}) or {}
         driver = case_data.get("driver", {}) or {}
@@ -1151,7 +1150,7 @@ table { border-collapse:collapse; table-layout:fixed; }
             QMessageBox.information(self, "چاپ فاکتور", "ابتدا یک فاکتور ثبت کنید.")
             return
         template = get_setting("invoice_print_template", "") or self.default_print_template()
-        if "ticket-v2" not in template:
+        if "ticket-v3" not in template:
             template = self.default_print_template()
         html = self.render_print_template(case_data, template)
         printer = QPrinter(QPrinter.HighResolution)
