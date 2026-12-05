@@ -981,10 +981,10 @@ table td, table th { border-spacing:0 !important; }
 
     def render_print_template(self, case_data, template):
         # حذف آرم از قالب‌های پیش‌فرض و قالب‌های قدیمی ذخیره‌شده
-        template = re.sub(r"<td\\b[^>]*>\\s*(?:<img\\b[^>]*>\\s*)+</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
-        template = re.sub(r"<img\\b[^>]*>", "", template, flags=re.IGNORECASE)
-        template = re.sub(r"<(?:div|td)\\b[^>]*(?:standard-logo|standard_logo)[^>]*>.*?</(?:div|td)>", "", template, flags=re.IGNORECASE | re.DOTALL)
-        template = re.sub(r"<td\\b[^>]*class=['\\"]info-left['\\"][^>]*>.*?</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r"<td\b[^>]*>\s*(?:<img\b[^>]*>\s*)+</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r"<img\b[^>]*>", "", template, flags=re.IGNORECASE)
+        template = re.sub(r"<(?:div|td)\b[^>]*(?:standard-logo|standard_logo)[^>]*>.*?</(?:div|td)>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        template = re.sub(r"<td\b[^>]*class=['\"]info-left['\"][^>]*>.*?</td>", "", template, flags=re.IGNORECASE | re.DOTALL)
         border_fix = """
 .ticket-v3 { border:1px solid #222 !important; }
 .ticket-v3 > table { border:0 !important; border-collapse:collapse !important; border-spacing:0 !important; margin:0 !important; }
