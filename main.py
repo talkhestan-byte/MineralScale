@@ -29,7 +29,7 @@ from PyQt5.QtWidgets import (
     QHeaderView, QDialog, QListWidget, QListWidgetItem,
     QTreeWidget, QTreeWidgetItem, QDateEdit, QFileDialog, QSplitter,
     QAbstractItemView, QMdiArea, QPlainTextEdit, QCheckBox, QCompleter,
-    QTextBrowser, QSizePolicy
+    QTextBrowser, QSizePolicy, QScrollArea, QFrame
 )
 
 from modules.master_data import (
@@ -186,7 +186,7 @@ class MineralScaleWindow(QMainWindow):
         role_title = "حسابداری" if not self.is_scale_station else "باسکول"
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
         # اندازه پنجره داخلی با پنجره والد هماهنگ است؛ از بزرگ‌شدن و بریده‌شدن محتوا جلوگیری می‌شود.
-        self.setFixedSize(860, 540)
+        self.setFixedSize(820, 500)
 
         self.current_weight = 0
         self.last_scale_weight_at = None
@@ -251,6 +251,16 @@ class MineralScaleWindow(QMainWindow):
         heading.setObjectName("pageTitle")
         root.addWidget(heading)
 
+        # فرم در ناحیه پیمایش‌پذیر قرار می‌گیرد؛ نوار دکمه‌ها بیرون آن ثابت می‌ماند.
+        scroll = QScrollArea(self.invoice_tab)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        form_content = QWidget()
+        form_layout = QVBoxLayout(form_content)
+        form_layout.setContentsMargins(2, 2, 2, 2)
+        form_layout.setSpacing(2)
+        scroll.setWidget(form_content)
+
         # اطلاعات اصلی در یک چیدمان فشرده و بدون پنجره انتخاب جداگانه
         top = QGridLayout()
         top.setContentsMargins(0, 0, 0, 0)
@@ -282,7 +292,7 @@ class MineralScaleWindow(QMainWindow):
 
         top.addWidget(QLabel("کد مشتری:"), 0, 0)
         top.addWidget(self.customer_code_input, 0, 1)
-        self.vehicle_combo.setPlaceholderText("انتخاب")
+        self.vehicle_combo.setPlaceholderText("انتخاب پلاک")
         top.addWidget(self.vehicle_combo, 0, 2, 1, 2)
         top.addWidget(QLabel("راننده:"), 1, 0)
         top.addWidget(self.driver_name_input, 1, 1)
@@ -302,7 +312,7 @@ class MineralScaleWindow(QMainWindow):
         self.region.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         top.addWidget(self.region, 4, 1, 1, 4)
         # مقصد تمام فضای باقی‌مانده ردیف را می‌گیرد.
-        root.addLayout(top)
+        form_layout.addLayout(top)
 
         weigh_box = QGroupBox("توزین باسکول")
         weigh_layout = QGridLayout(weigh_box)
@@ -342,7 +352,7 @@ class MineralScaleWindow(QMainWindow):
         weigh_layout.addWidget(QLabel("وزن پر:"), 1, 1)
         weigh_layout.addWidget(self.gross_weight_input, 1, 2)
         weigh_layout.addWidget(self.reset_button, 0, 3, 2, 1)
-        root.addWidget(weigh_box)
+        form_layout.addWidget(weigh_box)
 
         goods_box = QGroupBox("مصالح و محاسبه مبلغ")
         goods = QGridLayout(goods_box)
@@ -407,11 +417,14 @@ class MineralScaleWindow(QMainWindow):
         goods.addWidget(self.discount, 4, 3)
         goods.addWidget(QLabel("مبلغ کل:"), 5, 2)
         goods.addWidget(self.total_value, 5, 3)
-        root.addWidget(goods_box)
+        form_layout.addWidget(goods_box)
+        form_layout.addStretch(1)
+        root.addWidget(scroll, 1)
 
-        actions = QHBoxLayout()
-        actions.setContentsMargins(1, 5, 1, 1)
-        actions.setSpacing(3)
+        actions = QGridLayout()
+        actions.setContentsMargins(1, 3, 1, 1)
+        actions.setHorizontalSpacing(3)
+        actions.setVerticalSpacing(2)
         self.save_button = QPushButton("ثبت و ذخیره فاکتور")
         self.save_button.setObjectName("primaryButton")
         self.save_button.clicked.connect(self.save_invoice)
@@ -426,12 +439,13 @@ class MineralScaleWindow(QMainWindow):
         self.next_invoice_button = QPushButton("▶ بارنامه بعدی")
         self.previous_invoice_button.clicked.connect(lambda: self.navigate_invoice(-1))
         self.next_invoice_button.clicked.connect(lambda: self.navigate_invoice(1))
-        for button in (self.save_button, self.print_button, self.print_template_button,
-                       self.refresh_button, self.previous_invoice_button, self.next_invoice_button):
+        footer_buttons = (self.save_button, self.print_button, self.print_template_button,
+                          self.refresh_button, self.previous_invoice_button, self.next_invoice_button)
+        for index, button in enumerate(footer_buttons):
+            button.setMinimumHeight(27)
             button.setMaximumHeight(30)
-            button.setMinimumHeight(26)
-            actions.addWidget(button)
-        actions.addStretch(1)
+            button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            actions.addWidget(button, index // 3, index % 3)
         root.addLayout(actions)
         self.customer_combo.currentIndexChanged.connect(self.product_changed)
         self.customer_combo.currentIndexChanged.connect(self.update_sale_type_for_customer)
@@ -1388,8 +1402,8 @@ frame.addEventListener('load',activateDesigner);
     def update_master_selection_label(self):
         customer = self.selected_record(self.customer_combo)
         vehicle = self.selected_record(self.vehicle_combo)
-        self.master_selection_label.setText("مشتری: {}  |  خودرو: {}".format(
-            (customer or {}).get("name", "انتخاب نشده"), (vehicle or {}).get("plate", "انتخاب نشده")))
+        self.master_selection_label.setText("مشتری: {}".format(
+            (customer or {}).get("name", "انتخاب نشده")))
         self.customer_code_input.setText(str((customer or {}).get("code") or ""))
 
 
@@ -2296,13 +2310,13 @@ def main():
         QGroupBox { border: 1px solid #d5dce5; border-radius: 6px; margin-top: 8px; padding: 7px; font-weight: bold; background: white; }
         QGroupBox::title { subcontrol-origin: margin; right: 12px; padding: 0 6px; }
         QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; border: 1px solid #cbd4df; border-radius: 2px; padding: 0px 2px; min-height: 15px; max-height: 19px; font-size: 8pt; }
-        QLabel { padding: 0px; margin: 0px; font-size: 8pt; }
+        QLabel { padding: 0px; margin: 0px; font-size: 9pt; }
         QLineEdit#destinationInput { max-width: none; }
         QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { width: 0px; }
-        QPushButton { background: #e5ebf2; border: 1px solid #cbd4df; border-radius: 4px; padding: 3px 6px; min-height: 16px; }
+        QPushButton { background: #e5ebf2; border: 1px solid #cbd4df; border-radius: 3px; padding: 2px 4px; min-height: 20px; }
         QPushButton:hover { background: #d7e5f4; }
         QPushButton#primaryButton { background: #1769aa; color: white; font-weight: bold; }
-        QLabel#pageTitle { font-size: 15px; font-weight: bold; color: #173b60; padding: 4px; }
+        QLabel#pageTitle { font-size: 14px; font-weight: bold; color: #173b60; padding: 2px; }
         QLabel#weightDisplay { background: #17231d; color: #c9ff55; border: 2px solid #35473b; border-radius: 5px; font-size: 16px; font-weight: bold; padding: 2px; min-width: 52px; max-width: 110px; min-height: 24px; }
         QLabel#totalAmount { color: #126b42; font-size: 18px; font-weight: bold; }
         QTableWidget { background: white; gridline-color: #e0e5eb; }
@@ -2310,8 +2324,8 @@ def main():
     """)
     parent = QMainWindow()
     parent.setWindowTitle("{} | {}".format(APP_TITLE, "حسابداری" if office_mode else "باسکول"))
-    parent.resize(1000, 680)
-    parent.setMinimumSize(900, 620)
+    parent.resize(920, 640)
+    parent.setMinimumSize(860, 590)
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.SubWindowView)
     parent.setCentralWidget(mdi)
@@ -2319,8 +2333,8 @@ def main():
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
-    subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #718096; background: #ffffff; }")
-    subwindow.setFixedSize(880, 560)
+    subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
+    subwindow.setFixedSize(840, 520)
     child.show()
     subwindow.show()
     parent.show()
