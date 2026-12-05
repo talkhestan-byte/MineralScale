@@ -1222,7 +1222,11 @@ frame.addEventListener('load',setup);
         extract_template_script = "window.__msCollect()"
 
         def apply_visual_changes(result):
-            payload = json.loads(result or "{}")
+            if not result:
+                raise ValueError("ویرایشگر هنوز بارگذاری نشده است؛ چند لحظه صبر کنید و دوباره ذخیره کنید.")
+            payload = json.loads(result)
+            if not isinstance(payload, dict) or not isinstance(payload.get("texts"), list):
+                raise ValueError("اطلاعات ویرایشگر دریافت نشد؛ ذخیره انجام نشد.")
             updated_template = template
             for item in payload.get("texts", []):
                 original = str(item.get("original") or "")
@@ -1230,7 +1234,7 @@ frame.addEventListener('load',setup);
                 if item.get("isNew"):
                     continue
                 if original:
-                    old = html_lib.escape(original).replace("\xa0", "&nbsp;")
+                    old = html_lib.escape(original).replace("\\xa0", "&nbsp;")
                     new = html_lib.escape(new_text)
                     if old in updated_template:
                         updated_template = updated_template.replace(old, new, 1)
@@ -1279,7 +1283,7 @@ frame.addEventListener('load',setup);
                     preview_document.setHtml(html)
                     preview.updatePreview()
                 except Exception as exc:
-                    QMessageBox.warning(dialog, "پیش‌نمایش", str(exc))
+                    selected_info.setText(str(exc))
             designer.page().runJavaScript(extract_template_script, on_preview_html)
 
         def save_template():
