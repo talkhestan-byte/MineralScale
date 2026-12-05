@@ -937,7 +937,8 @@ table td, table th { border-spacing:0 !important; }
 .info { width:100%; height:12mm; direction:ltr; }
 .info td { border-bottom:1px solid #222; padding:.35mm .6mm; font-size:7pt; line-height:1.55; vertical-align:middle; direction:rtl; }
 .info-left { width:12%; text-align:center; }
-.info-center { width:68%; text-align:center; }
+.info-left .standard-logo { display:block; width:auto; max-width:100%; height:auto; max-height:10.5mm; margin:0 auto; object-fit:contain; }
+.info-center { width:56%; text-align:center; }
 .info-right { width:32%; text-align:right; }
 .goods { width:100%; direction:rtl; }
 .goods th,.goods td { border:1px solid #222; text-align:center; padding:.5mm .25mm; }
@@ -965,6 +966,7 @@ table td, table th { border-spacing:0 !important; }
 <td class="header-meta">شماره بارنامه: <b>{{case_number}}</b><br>تاریخ: <b>{{date_time}}</b><br>نوع فروش: <b>{{sale_type}}</b><br>تلفن شرکت: <b>{{company_phone}}</b></td>
 </tr></table>
 <table class="info"><tr>
+<td class="info-left"><img class="standard-logo" src="data:image/png;base64,{{STANDARD_LOGO_DATA}}" alt="نشان سازمان ملی استاندارد"></td>
 <td class="info-center">ساعت صدور: <b>{{issue_time}}</b>&nbsp;&nbsp; تلفن راننده: <b>{{driver_phone}}</b><br>نام راننده: <b>{{driver_name}}</b>&nbsp;&nbsp; مقصد: <b>{{destination}}</b></td>
 <td class="info-right">تحویل گیرنده: <b>{{customer_name}}</b><br>شماره خودرو: <b>{{vehicle_plate}}</b></td>
 </tr></table>
@@ -980,12 +982,9 @@ table td, table th { border-spacing:0 !important; }
 </div></body></html>"""
 
     def render_print_template(self, case_data, template):
-        # پاک‌سازی نشان از قالب‌های قدیمی و ذخیره‌شده؛ شامل تصویر، SVG و پس‌زمینه CSS
-        template = re.sub(r"<(?:svg|picture)\b[^>]*>.*?</(?:svg|picture)>", "", template, flags=re.IGNORECASE | re.DOTALL)
-        template = re.sub(r"<img\b[^>]*?/?>", "", template, flags=re.IGNORECASE | re.DOTALL)
-        template = re.sub(r"<(?:div|td|span)\b[^>]*(?:standard[-_]logo|logo-standard|standard_logo)[^>]*>.*?</(?:div|td|span)>", "", template, flags=re.IGNORECASE | re.DOTALL)
+        # نشان استاندارد در محل اختصاصی خود نگه داشته می‌شود؛ سایر تصاویر قالب دست‌نخورده می‌مانند.
+        template = template.replace("{{STANDARD_LOGO_DATA}}", standard_logo_data())
         template = re.sub(r'\sstyle="[^"]*background(?:-image)?\s*:[^"]*"', "", template, flags=re.IGNORECASE | re.DOTALL)
-        template = re.sub(r'<td\b[^>]*class="[^"]*info-left[^"]*"[^>]*>.*?</td>', "", template, flags=re.IGNORECASE | re.DOTALL)
         border_fix = """
 /* یک قاب بیرونی؛ جدول‌های تو در تو قاب مستقل ندارند */
 .ticket-v3 { border:1px solid #222 !important; padding:0 !important; overflow:hidden; }
@@ -1001,10 +1000,10 @@ table td, table th { border-spacing:0 !important; }
 .ticket-v3 .financial { border:0 !important; }
 .ticket-v3 .financial td { border:1px solid #222 !important; }
 .ticket-v3 .signature td { border:0 !important; border-top:1px solid #222 !important; }
-.ticket-v3 .info-left { display:none !important; }
-.ticket-v3 .info-center { width:68% !important; }
+.ticket-v3 .info-left { display:table-cell !important; width:12% !important; text-align:center !important; }
+.ticket-v3 .info-center { width:56% !important; }
 .ticket-v3 .info-right { width:32% !important; }
-.ticket-v3 img,.ticket-v3 svg,.ticket-v3 picture,.ticket-v3 canvas { display:none !important; }
+.ticket-v3 .info-left img.standard-logo { display:block !important; width:auto !important; max-width:100% !important; max-height:10.5mm !important; height:auto !important; margin:0 auto !important; object-fit:contain !important; }
 .ticket-v3 * { background-image:none !important; }
 .ticket-v3 [style*="background-image"],.ticket-v3 [style*="background:"] { background-image:none !important; }
 .ticket-v3 > table + table { margin-top:0 !important; }
